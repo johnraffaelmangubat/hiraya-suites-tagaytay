@@ -196,8 +196,10 @@ export const HOLIDAY_DATES = new Set<string>([
   "2026-12-29",
   "2026-12-30",
   "2026-12-31", // New Year's Eve
-  "2026-01-01", // New Year's Day
-  "2026-01-02", // New Year's Day
+  "2027-01-01", // New Year's Day
+  "2027-01-02", // New Year's Day
+  "2027-01-03", 
+  "2027-01-04", 
   // add more holiday dates here as "YYYY-MM-DD"
 ]);
 
