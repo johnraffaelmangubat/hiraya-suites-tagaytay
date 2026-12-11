@@ -6004,7 +6004,7 @@ h1 em {
 .parking-icon { display: grid; place-items: center; width: 43px; height: 43px; border-radius: 9px; background: #f1eee6; color: #806347; }
 .parking-title h2 { font-family: var(--font-sans), sans-serif; font-size: 15px; font-weight: 650; letter-spacing: 0; }
 .parking-title p { margin-top: 5px; color: #898477; font-size: 12px; }
-.parking-refresh { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 12px; border: 1px solid #e6e1d7; border-radius: 6px; background: #fffefa; color: #65533e; font-size: 12px; }
+.parking-refresh { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 12px; border: 1px solid #e6e1d7; border-radius: 6px; background: #fffefa; color: #65533e; font-size: 12px; margin-left: 20px; }
 .parking-refresh:disabled { opacity: .65; }
 .parking-spin { animation: parking-spin 1.2s linear infinite; }
 @keyframes parking-spin { to { transform: rotate(360deg); } }
