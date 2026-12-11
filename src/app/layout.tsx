@@ -1,20 +1,39 @@
-import type { Metadata } from "next";
-import type { ReactNode } from "react";
-import { Cormorant_Garamond, DM_Sans, Great_Vibes } from "next/font/google";
-import "./globals.css";
 
-const sans = DM_Sans({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
-const serif = Cormorant_Garamond({ subsets: ["latin"], weight: ["400", "500", "600"], style: ["normal", "italic"], variable: "--font-serif", display: "swap" });
-const script = Great_Vibes({ subsets: ["latin"], weight: "400", variable: "--font-script", display: "swap" });
+import type { Metadata } from "next";
+import type { ReactNode, CSSProperties } from "react";
+import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Hiraya Suites — Your little pause from the everyday",
-  description: "Slow down, settle in, and feel at home. Explore Hiraya Suites, discover the little comforts, and find your perfect staycation dates in Tagaytay.",
+  description:
+    "Slow down, settle in, and feel at home. Explore Hiraya Suites, discover the little comforts, and find your perfect staycation dates in Tagaytay.",
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+const fontVariables = {
+  "--font-sans": '"DM Sans", sans-serif',
+  "--font-serif": '"Cormorant Garamond", serif',
+  "--font-script": '"Great Vibes", cursive',
+} as CSSProperties;
+
+export default function RootLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
   return (
-    <html lang="en" className={`${sans.variable} ${serif.variable} ${script.variable}`}>
+    <html lang="en" style={fontVariables}>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link
+          rel="preconnect"
+          href="https://fonts.gstatic.com"
+          crossOrigin="anonymous"
+        />
+        <link
+          href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&family=DM+Sans:wght@100..1000&family=Great+Vibes&display=swap"
+          rel="stylesheet"
+        />
+      </head>
       <body>{children}</body>
     </html>
   );
