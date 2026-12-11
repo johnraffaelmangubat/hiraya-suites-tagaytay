@@ -986,7 +986,7 @@ export default function ParkingAdmin() {
                   </label>
 
                   <label className="pa-field">
-                    End date <small>(checkout, not included)</small>
+                    <div className="pa-form-wrap"></>End date <small>(checkout, not included)</small></div>
                     <input
                       type="date"
                       min={reservation.startDate || undefined}
