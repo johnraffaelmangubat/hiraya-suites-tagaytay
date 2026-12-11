@@ -6804,3 +6804,16 @@ h1 em {
 .pa-dot-past { background: #c9c6bd; }
 .pa-calendar-day.is-partial { border-color: #eadfc9; background: #fbf7ed; color: #8a6941; }
 .pa-dot-partial { background: #d0a45e; }
+
+
+/* 1 Motorcycle - Same appearance as Admin */
+.parking-calendar-grid .parking-day.status-one-motor {
+  color: #8a6941 !important;
+  background: #fbf7ed !important;
+  border-color: #eadfc9 !important;
+}
+
+.parking-calendar-grid .parking-day.status-one-motor small {
+  color: #8a6941 !important;
+
+}
