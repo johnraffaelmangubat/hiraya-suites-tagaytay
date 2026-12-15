@@ -40,7 +40,7 @@ export const UNITS: Unit[] = [
     beds: "1 Queen Bed + Double Sofa Bed",
     maxGuests: 4,
     weekdayRate: 1999,
-    weekendRate: 2199,
+    weekendRate: 2299,
     holidayRate: 2599,
     additionalGuestFee: 300,
     baseGuests: 2,
@@ -89,7 +89,7 @@ export const UNITS: Unit[] = [
     beds: "1 Full Double Sized Bed and Pullout Bed",
     maxGuests: 4,
     weekdayRate: 1999,
-    weekendRate: 2199,
+    weekendRate: 2299,
     holidayRate: 2599,
     additionalGuestFee: 300,
     baseGuests: 2,
@@ -140,7 +140,7 @@ export const UNITS: Unit[] = [
     beds: "1 Queen Bed", // EDIT
     maxGuests: 2, // EDIT
     weekdayRate: 2399, // Mon-Thu nights
-    weekendRate: 2599, // Fri-Sun nights
+    weekendRate: 2699, // Fri-Sun nights
     holidayRate: 2999, // dates listed in HOLIDAY_DATES
     additionalGuestFee: 300, // EDIT
     baseGuests: 2, // EDIT
