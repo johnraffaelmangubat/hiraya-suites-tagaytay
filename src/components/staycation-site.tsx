@@ -1909,7 +1909,7 @@ export default function StaycationSite({
         >
           <div className="hero-copy">
             <p className="eyebrow hero-eyebrow">
-              <span /> TWO SUITES, ONE
+              <span /> THREE SUITES, ONE
               LITTLE HIDEAWAY
             </p>
 
