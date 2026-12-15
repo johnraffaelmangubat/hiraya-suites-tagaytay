@@ -1921,7 +1921,7 @@ export default function StaycationSite({
 
             <p className="hero-description">
               Leave the everyday behind.
-              Two thoughtfully curated
+              Three thoughtfully curated
               suites in Tagaytay for slow
               mornings, cozy evenings, and
               moments that feel just like
