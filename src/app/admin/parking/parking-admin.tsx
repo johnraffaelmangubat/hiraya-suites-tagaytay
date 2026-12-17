@@ -477,11 +477,22 @@ export default function ParkingAdmin() {
       )
     : [];
 
+  // Vehicles occupying the slot today (check-in on or before today,
+  // checkout after today). Checkout dates are not occupied.
+  const currentlyParked = useMemo(() => {
+    const today = toISO(new Date());
+
+    return currentReservations
+      .filter((item) => overlaps(today, item.start_date, item.end_date))
+      .sort((a, b) => a.end_date.localeCompare(b.end_date));
+  }, [currentReservations]);
+
+  // Future reservations only — anything already parked is excluded.
   const upcoming = useMemo(() => {
     const today = toISO(new Date());
 
     return currentReservations
-      .filter((item) => item.end_date >= today)
+      .filter((item) => item.start_date > today)
       .sort((a, b) => a.start_date.localeCompare(b.start_date))
       .slice(0, 6);
   }, [currentReservations]);
@@ -692,9 +703,9 @@ export default function ParkingAdmin() {
               const bookingLabel = hasCar
                 ? "Car booked"
                 : motorcycleCount === 1
-                  ? "1/2 motor"
+                  ? "1/2 motos"
                   : motorcycleCount >= 2
-                    ? "2 motor"
+                    ? "2 motos"
                     : "Available";
 
               const isToday = date === toISO(new Date());
@@ -757,7 +768,7 @@ export default function ParkingAdmin() {
               <i className="pa-dot pa-dot-free" /> Available
             </span>
             <span>
-              <i className="pa-dot pa-dot-reserved" /> Car / full motor
+              <i className="pa-dot pa-dot-reserved" /> Car / full motos
             </span>
             <span>
               <i className="pa-dot pa-dot-partial" /> 1 motorcycle booked
@@ -1156,6 +1167,74 @@ export default function ParkingAdmin() {
             )}
           </section>
         )}
+
+        <section className="pa-panel pa-upcoming-panel pa-parked-panel">
+          <div className="pa-section-title">
+            <div>
+              <h2>Currently parked</h2>
+              <p>
+                Vehicles in{" "}
+                {PARKING_LOCATIONS.find((item) => item.id === parkingId)
+                  ?.label ?? "this parking slot"}{" "}
+                today.
+              </p>
+            </div>
+
+            <span className="pa-upcoming-count pa-parked-count">
+              {currentlyParked.length}
+            </span>
+          </div>
+
+          {currentlyParked.length ? (
+            <div className="pa-upcoming-list">
+              {currentlyParked.map((item) => (
+                <button
+                  type="button"
+                  className="pa-upcoming-item pa-parked-item"
+                  key={item.id}
+                  onClick={() => {
+                    const now = new Date();
+
+                    setMonth(new Date(now.getFullYear(), now.getMonth(), 1));
+
+                    chooseDate(toISO(now));
+                  }}
+                >
+                  <span className="pa-upcoming-date pa-parked-date">
+                    <strong>{fromISO(item.end_date).getDate()}</strong>
+                    <small>
+                      {fromISO(item.end_date).toLocaleDateString("en-PH", {
+                        month: "short",
+                      })}
+                    </small>
+                  </span>
+
+                  <span className="pa-upcoming-info">
+                    <strong>
+                      {item.booked_by || item.driver_name || "Unnamed booking"}
+                    </strong>
+                    <small>
+                      {item.vehicle_type === "motorcycle"
+                        ? `Motorcycle${item.quantity > 1 ? ` ×${item.quantity}` : ""}`
+                        : "Car"}
+                      {item.plate_number ? ` · ${item.plate_number}` : ""}
+                    </small>
+                  </span>
+
+                  <span className="pa-status-pill is-parked">Parked now</span>
+
+                  <span className="pa-upcoming-range">
+                    Checkout {prettyDate(item.end_date)}
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <p className="pa-muted">
+              No vehicle is parked in this slot today.
+            </p>
+          )}
+        </section>
 
         <section className="pa-panel pa-upcoming-panel">
           <div className="pa-section-title">
