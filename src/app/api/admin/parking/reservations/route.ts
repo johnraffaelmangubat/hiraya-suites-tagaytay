@@ -1,4 +1,3 @@
-
 import { NextRequest, NextResponse } from "next/server";
 import { pool } from "@/db";
 import { requireAdmin } from "@/lib/parking-auth";
