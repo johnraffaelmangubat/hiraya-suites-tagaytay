@@ -1201,9 +1201,9 @@ export default function ParkingAdmin() {
                   }}
                 >
                   <span className="pa-upcoming-date pa-parked-date">
-                    <strong>{fromISO(item.end_date).getDate()}</strong>
+                    <strong>{fromISO(item.start_date).getDate()}</strong>
                     <small>
-                      {fromISO(item.end_date).toLocaleDateString("en-PH", {
+                      {fromISO(item.start_date).toLocaleDateString("en-PH", {
                         month: "short",
                       })}
                     </small>
@@ -1224,7 +1224,8 @@ export default function ParkingAdmin() {
                   <span className="pa-status-pill is-parked">Parked now</span>
 
                   <span className="pa-upcoming-range">
-                    Checkout {prettyDate(item.end_date)}
+                    {prettyDate(item.start_date)} –{" "}
+                    {prettyDate(item.end_date)}
                   </span>
                 </button>
               ))}
