@@ -110,6 +110,37 @@ function overlaps(date: string, start: string, end: string) {
   return date >= start && date < end;
 }
 
+// Parking check-in / checkout times (Manila time, 24-hour).
+const CHECK_IN_TIME = "16:00";
+const CHECK_OUT_TIME = "15:00";
+const CHECK_IN_LABEL = "4:00 PM";
+const CHECK_OUT_LABEL = "3:00 PM";
+
+// Current Manila date and time as "YYYY-MM-DDTHH:MM", so it can be
+// compared directly with arrival/departure keys.
+function manilaNowKey() {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Manila",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date());
+  const get = (type: string) =>
+    parts.find((part) => part.type === type)?.value ?? "00";
+  return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
+}
+
+function arrivalKey(startDate: string) {
+  return `${startDate.slice(0, 10)}T${CHECK_IN_TIME}`;
+}
+
+function departureKey(endDate: string) {
+  return `${endDate.slice(0, 10)}T${CHECK_OUT_TIME}`;
+}
+
 export default function ParkingAdmin() {
   const [authenticated, setAuthenticated] = useState(false);
   const [password, setPassword] = useState("");
@@ -137,6 +168,14 @@ export default function ParkingAdmin() {
   const [block, setBlock] = useState<BlockForm>({ ...emptyBlock });
 
   const [busy, setBusy] = useState(false);
+
+  // Re-check every minute so the lists switch over at 3 PM and 4 PM.
+  const [nowKey, setNowKey] = useState(manilaNowKey);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowKey(manilaNowKey()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
   const [loading, setLoading] = useState(false);
 
   const load = useCallback(async () => {
@@ -477,25 +516,27 @@ export default function ParkingAdmin() {
       )
     : [];
 
-  // Vehicles occupying the slot today (check-in on or before today,
-  // checkout after today). Checkout dates are not occupied.
+  // Vehicles physically in the slot right now (Manila time).
+  // A stay runs from check-in day 4:00 PM to checkout day 3:00 PM,
+  // so before 3 PM the car that arrived yesterday is still parked,
+  // and today's arrival only counts from 4 PM.
   const currentlyParked = useMemo(() => {
-    const today = toISO(new Date());
-
     return currentReservations
-      .filter((item) => overlaps(today, item.start_date, item.end_date))
+      .filter(
+        (item) =>
+          arrivalKey(item.start_date) <= nowKey &&
+          nowKey < departureKey(item.end_date),
+      )
       .sort((a, b) => a.end_date.localeCompare(b.end_date));
-  }, [currentReservations]);
+  }, [currentReservations, nowKey]);
 
-  // Future reservations only — anything already parked is excluded.
+  // Reservations that have not arrived yet (before their 4 PM check-in).
   const upcoming = useMemo(() => {
-    const today = toISO(new Date());
-
     return currentReservations
-      .filter((item) => item.start_date > today)
+      .filter((item) => arrivalKey(item.start_date) > nowKey)
       .sort((a, b) => a.start_date.localeCompare(b.start_date))
       .slice(0, 6);
-  }, [currentReservations]);
+  }, [currentReservations, nowKey]);
 
   const monthLabel = month.toLocaleDateString("en-PH", {
     month: "long",
@@ -1176,7 +1217,8 @@ export default function ParkingAdmin() {
                 Vehicles in{" "}
                 {PARKING_LOCATIONS.find((item) => item.id === parkingId)
                   ?.label ?? "this parking slot"}{" "}
-                today.
+                right now (check-in {CHECK_IN_LABEL}, checkout{" "}
+                {CHECK_OUT_LABEL}).
               </p>
             </div>
 
@@ -1224,15 +1266,15 @@ export default function ParkingAdmin() {
                   <span className="pa-status-pill is-parked">Parked now</span>
 
                   <span className="pa-upcoming-range">
-                    {prettyDate(item.start_date)} –{" "}
-                    {prettyDate(item.end_date)}
+                    {prettyDate(item.start_date)}, {CHECK_IN_LABEL} –{" "}
+                    {prettyDate(item.end_date)}, {CHECK_OUT_LABEL}
                   </span>
                 </button>
               ))}
             </div>
           ) : (
             <p className="pa-muted">
-              No vehicle is parked in this slot today.
+              No vehicle is parked in this slot right now.
             </p>
           )}
         </section>
