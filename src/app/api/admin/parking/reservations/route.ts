@@ -4,6 +4,7 @@ import { pool } from "@/db";
 import { requireAdmin } from "@/lib/parking-auth";
 import { isParkingId } from "@/lib/parking-config";
 import { validDate, validateCapacity, withParkingLock } from "@/lib/parking-data";
+import { syncParkingSheet } from "@/lib/parking-sheet";
 
 export const dynamic = "force-dynamic";
 
@@ -83,6 +84,9 @@ export async function POST(request: NextRequest) {
       return result.rows[0];
     });
 
+    // Copy the new booking to the Google Sheet.
+    await syncParkingSheet("upsert", row);
+
     return NextResponse.json({ reservation: row }, { status: 201 });
   } catch (error) {
     return NextResponse.json(
@@ -159,6 +163,9 @@ export async function PATCH(request: NextRequest) {
         }
       );
 
+      // Update the status (or cancellation) in the Google Sheet.
+      await syncParkingSheet("upsert", updated);
+
       return NextResponse.json({ reservation: updated });
     }
 
@@ -223,6 +230,9 @@ export async function PATCH(request: NextRequest) {
       return result.rows[0];
     });
 
+    // Update the edited booking in the Google Sheet.
+    await syncParkingSheet("upsert", updated);
+
     return NextResponse.json({ reservation: updated });
   } catch (error) {
     return NextResponse.json(
@@ -247,6 +257,9 @@ export async function DELETE(request: NextRequest) {
   }
 
   await pool.query("DELETE FROM parking_reservations WHERE id=$1", [id]);
+
+  // Mark the row as cancelled in the Google Sheet (payment details are kept).
+  await syncParkingSheet("cancel", { id });
 
   return NextResponse.json({ ok: true });
 }
