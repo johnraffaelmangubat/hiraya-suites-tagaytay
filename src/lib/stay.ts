@@ -89,7 +89,7 @@ export const UNITS: Unit[] = [
     beds: "1 Full Double Sized Bed and Pullout Bed",
     maxGuests: 4,
     weekdayRate: 1999,
-    weekendRate: 2399,
+    weekendRate: 2299,
     holidayRate: 2599,
     additionalGuestFee: 300,
     baseGuests: 2,
