@@ -14,7 +14,7 @@ const PARKING_ICONS = { none: Ban, car: Car, motor: Bike } as const;
 
 async function fetchAvailability(): Promise<Availability> {
   const response = await fetch("/api/booking/availability", { cache: "no-store" });
-  const data = await response.json();
+  const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || "Could not load the calendar.");
   return data as Availability;
 }
@@ -104,9 +104,12 @@ export default function BookingClient() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ unitId: unit.id, checkIn: range.start, checkOut: range.end, names, guests, parking, website }),
       });
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        setError(data.error || "Something went wrong. Please try again.");
+        setError(
+          data.error ||
+            `The server took too long to answer (error ${response.status}). Please check with us before sending again, in case it was already saved.`,
+        );
         if (data.refresh) {
           setRange({ start: "", end: "" });
           await load();
