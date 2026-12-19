@@ -92,3 +92,25 @@ export async function writeSheetBooking(booking: {
   clearSheetAvailabilityCache();
   return reply;
 }
+
+// Guest details form: fills Check-in, Check-out, No. of pax and Parking?
+// and adds the guest names as a note on the Guest Name cell.
+export async function writeGuestDetails(details: {
+  unitId: UnitId;
+  checkIn: string;
+  checkOut: string;
+  guests: number;
+  parking: string;
+  note: string;
+}) {
+  return callSheet("unitDetails", {
+    details: {
+      title: BOOKING_UNITS[details.unitId].sheetTitle,
+      startDate: details.checkIn,
+      endDate: details.checkOut,
+      pax: details.guests,
+      parking: details.parking,
+      note: details.note,
+    },
+  });
+}
