@@ -1,11 +1,13 @@
 import { Resend } from "resend";
 import { NextRequest, NextResponse } from "next/server";
-import { readBookingAvailability } from "@/lib/booking-availability";
+import { readAvailability } from "@/lib/availability";
 import { isParkingChoice, PARKING_CHOICES } from "@/lib/booking-config";
 import { writeSheetBooking } from "@/lib/booking-sheet";
-import { getNights, getUnit, isDateKey, UNITS, type UnitId } from "@/lib/stay";
+import { getNights, getUnit, isDateKey, todayInManila, UNITS, type UnitId } from "@/lib/stay";
 
 export const dynamic = "force-dynamic";
+// Give Google enough time to answer (the default limit can be 10 seconds).
+export const maxDuration = 60;
 
 // Simple protection against spam: max 5 submissions per 10 minutes per visitor.
 const recent = new Map<string, number[]>();
@@ -67,21 +69,20 @@ export async function POST(request: NextRequest) {
 
   const nights = getNights(checkIn, checkOut);
 
-  // ---- dates must still be free in the sheet --------------------------
+  // ---- quick checks before asking Google -------------------------------
+  if (checkIn < todayInManila()) return fail("Please choose dates from today onwards.", 409, { refresh: true });
+
+  // Dates blocked on Airbnb / the website (the sheet is checked by the
+  // Apps Script itself, right before it writes — one trip to Google only).
   try {
-    const availability = await readBookingAvailability();
-    const mine = availability.units.find((u) => u.id === unitId);
-    if (!mine || !mine.open) return fail(`${unit.shortName} isn't open in the form yet. Please message us.`, 409);
-    if (checkIn < availability.today || checkOut > mine.maxDate) {
-      return fail("Please choose dates within the calendar.", 409, { refresh: true });
-    }
-    const blocked = new Set(mine.blockedDates);
-    if (nights.some((night) => blocked.has(night))) {
+    const site = await readAvailability();
+    const airbnb = new Set(site.units.find((u) => u.id === unitId)?.blockedDates ?? []);
+    if (nights.some((night) => airbnb.has(night))) {
       return fail("Some of those dates are already taken. Please check your dates.", 409, { refresh: true });
     }
   } catch (error) {
-    console.error("[guest form] availability check failed:", error);
-    return fail("We couldn't check the calendar right now. Please try again in a moment.", 503);
+    // Airbnb calendar unavailable — the sheet check below still protects the dates.
+    console.error("[guest form] Airbnb check skipped:", error);
   }
 
   // ---- write to the Google Sheet --------------------------------------
