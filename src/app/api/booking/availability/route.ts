@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { readBookingAvailability } from "@/lib/booking-availability";
 
 export const dynamic = "force-dynamic";
+// Give Google enough time to answer (the default limit can be 10 seconds).
+export const maxDuration = 60;
 
 // Public: which dates can be booked for each suite (no guest details).
 export async function GET() {
