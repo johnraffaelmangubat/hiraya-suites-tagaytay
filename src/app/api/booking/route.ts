@@ -1,7 +1,7 @@
 import { Resend } from "resend";
 import { NextRequest, NextResponse } from "next/server";
 import { readAvailability } from "@/lib/availability";
-import { isParkingChoice, PARKING_CHOICES } from "@/lib/booking-config";
+import { isParkingChoice, isPlatform, PARKING_CHOICES } from "@/lib/booking-config";
 import { writeGuestDetails } from "@/lib/booking-sheet";
 import { getNights, getUnit, isDateKey, UNITS, type UnitId } from "@/lib/stay";
 
@@ -24,8 +24,8 @@ function fail(error: string, status = 400, extra: Record<string, unknown> = {}) 
 }
 
 // Guest details form (/book).
-// Fills Check-in, Check-out, No. of pax and Parking? in the suite's table
-// (e.g. "Tower B: 930") and adds the guest names as a note on the
+// Fills Platform, Check-in, Check-out, No. of pax and Parking? in the suite's table
+// (e.g. "Tower B: 930") and adds the guest names + contact number as a note on the
 // Guest Name cell. The Guest Name cell text itself is not changed.
 export async function POST(request: NextRequest) {
   let body: Record<string, unknown>;
@@ -53,6 +53,8 @@ export async function POST(request: NextRequest) {
     ? body.names.map((n) => (typeof n === "string" ? n.trim().replace(/\s+/g, " ") : ""))
     : [];
   const parking = body.parking;
+  const platform = body.platform;
+  const phone = typeof body.phone === "string" ? body.phone.trim() : "";
   const checkIn = body.checkIn;
   const checkOut = body.checkOut;
 
@@ -62,6 +64,10 @@ export async function POST(request: NextRequest) {
   if (names.length !== guests) return fail("Please enter a name for each guest.");
   const badName = names.findIndex((n) => n.length < 2 || n.length > 80);
   if (badName >= 0) return fail(`Please enter the full name of guest ${badName + 1}.`);
+  if (!isPlatform(platform)) return fail("Please tell us where you booked.");
+  if (!/^[0-9+()\-\s]{7,20}$/.test(phone) || phone.replace(/\D/g, "").length < 7) {
+    return fail("Please enter a valid contact number.");
+  }
   if (!isParkingChoice(parking)) return fail("Please choose a parking option.");
   if (!isDateKey(checkIn) || !isDateKey(checkOut) || checkOut <= checkIn) {
     return fail("Please choose your check-in and check-out dates.");
@@ -88,6 +94,7 @@ export async function POST(request: NextRequest) {
   const note = [
     "Guest form",
     ...names.map((n, i) => `Guest ${i + 1}: ${n}`),
+    `Contact: ${phone}`,
     `Sent: ${sent}`,
   ].join("\n");
 
@@ -98,6 +105,7 @@ export async function POST(request: NextRequest) {
       checkOut,
       guests,
       parking: parkingChoice.sheetValue,
+      platform,
       note,
     });
 
@@ -123,6 +131,7 @@ export async function POST(request: NextRequest) {
         subject: `Guest form — ${unit.shortName} (${names[0]})`,
         text: [
           `Suite: ${unit.shortName}`,
+          `Booked on: ${platform}`,
           `Check-in: ${checkIn}`,
           `Check-out: ${checkOut}`,
           `No. of pax: ${guests}`,
