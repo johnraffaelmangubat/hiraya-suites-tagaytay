@@ -107,6 +107,20 @@
   font-size: 17px;
 }
 
+.suiteImage {
+  width: 100%;
+  height: 74px;
+  margin-bottom: 4px;
+  border-radius: 7px;
+  object-fit: cover;
+}
+
+.field > span em {
+  color: var(--muted, #7b786f);
+  font-style: normal;
+  font-weight: 400;
+}
+
 /* dates */
 .datePill {
   display: inline-flex;
@@ -138,6 +152,12 @@
   to {
     transform: rotate(360deg);
   }
+}
+
+.help {
+  margin: -6px 0 14px;
+  color: var(--muted, #7b786f);
+  font-size: 13px;
 }
 
 .note {
