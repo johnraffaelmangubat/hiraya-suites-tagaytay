@@ -93,7 +93,7 @@ export async function writeSheetBooking(booking: {
   return reply;
 }
 
-// Guest details form: fills Check-in, Check-out, No. of pax and Parking?
+// Guest details form: fills Platform, Check-in, Check-out, No. of pax and Parking?
 // and adds the guest names as a note on the Guest Name cell.
 export async function writeGuestDetails(details: {
   unitId: UnitId;
@@ -101,6 +101,7 @@ export async function writeGuestDetails(details: {
   checkOut: string;
   guests: number;
   parking: string;
+  platform: string;
   note: string;
 }) {
   return callSheet("unitDetails", {
@@ -110,6 +111,7 @@ export async function writeGuestDetails(details: {
       endDate: details.checkOut,
       pax: details.guests,
       parking: details.parking,
+      platform: details.platform,
       note: details.note,
     },
   });
