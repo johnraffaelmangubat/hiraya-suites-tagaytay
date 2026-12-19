@@ -23,3 +23,12 @@ export type ParkingChoice = (typeof PARKING_CHOICES)[number]["id"];
 export function isParkingChoice(value: unknown): value is ParkingChoice {
   return PARKING_CHOICES.some((choice) => choice.id === value);
 }
+
+// "Where did you book?" — must match the Platform dropdown in the sheet.
+export const PLATFORMS = ["AirBnb", "Facebook", "Tiktok", "Viber", "Instagram", "WhatsApp", "Marketplace"] as const;
+
+export type Platform = (typeof PLATFORMS)[number];
+
+export function isPlatform(value: unknown): value is Platform {
+  return PLATFORMS.some((p) => p === value);
+}
