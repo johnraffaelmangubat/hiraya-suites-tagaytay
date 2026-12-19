@@ -1,0 +1,345 @@
+/* Guest details form (/book) — uses the Hiraya colours from globals.css */
+
+.page {
+  min-height: 100vh;
+  padding: 0 0 64px;
+  background: var(--paper, #faf9f6);
+  color: var(--ink, #35332d);
+}
+
+.hero {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 40px 20px 26px;
+  text-align: center;
+}
+
+.eyebrow {
+  margin: 0 0 10px;
+  color: var(--gold, #a08358);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+}
+
+.hero h1 {
+  margin: 0 0 10px;
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: clamp(34px, 6vw, 46px);
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.hero p {
+  margin: 0;
+  color: var(--muted, #7b786f);
+  font-size: 15px;
+}
+
+.form {
+  display: grid;
+  gap: 18px;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 0 14px;
+}
+
+.step {
+  padding: 24px;
+  border: 1px solid var(--line, #e6e1d7);
+  border-radius: 14px;
+  background: var(--white, #fffefa);
+  transition: opacity 0.2s ease;
+}
+
+.stepLocked {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.step h2 {
+  margin: 0 0 16px;
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 24px;
+  font-weight: 500;
+}
+
+/* suite + parking choices */
+.choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 8px;
+  border: 1.5px solid var(--line, #e6e1d7);
+  border-radius: 10px;
+  background: #fff;
+  color: #5c574d;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.choice svg {
+  color: var(--bronze, #806347);
+}
+
+.choice small {
+  color: var(--muted, #7b786f);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.choiceSelected {
+  border-color: var(--bronze, #806347);
+  background: #fbf8f2;
+  color: var(--bronze-dark, #66503b);
+  box-shadow: 0 0 0 3px rgba(128, 99, 71, 0.13);
+}
+
+.suiteName {
+  font-size: 17px;
+}
+
+/* dates */
+.datePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  background: var(--sand, #f1eee6);
+  color: var(--bronze-dark, #66503b);
+  font-size: 13px;
+}
+
+.loadingBox {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 140px;
+  color: var(--muted, #7b786f);
+  font-size: 14px;
+}
+
+.spin {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.note {
+  margin: 0;
+  color: var(--muted, #7b786f);
+  font-size: 13px;
+}
+
+/* fields */
+.field {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.field > span {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.field input {
+  width: 100%;
+  min-height: 46px;
+  padding: 11px 13px;
+  border: 1px solid #ddd5c6;
+  border-radius: 9px;
+  background: #fff;
+  color: var(--ink, #35332d);
+  font-size: 15px;
+  outline: none;
+}
+
+.field input:focus {
+  border-color: var(--bronze, #806347);
+  box-shadow: 0 0 0 3px rgba(128, 99, 71, 0.13);
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.stepper button {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 1px solid #ddd5c6;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--bronze-dark, #66503b);
+}
+
+.stepper button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.stepper output {
+  min-width: 30px;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.trap {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+/* error + submit */
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 9px;
+  background: #fbeee9;
+  color: #9a3f2b;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.alert svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.alertButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  padding: 5px 10px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 50px;
+  margin-top: 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bronze, #806347);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.submit:hover:not(:disabled) {
+  background: var(--bronze-dark, #66503b);
+}
+
+.submit:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+/* thank-you screen */
+.successCard {
+  max-width: 520px;
+  margin: 40px auto 0;
+  padding: 34px 26px;
+  border: 1px solid var(--line, #e6e1d7);
+  border-radius: 16px;
+  background: var(--white, #fffefa);
+  text-align: center;
+}
+
+.successIcon {
+  display: inline-grid;
+  width: 58px;
+  height: 58px;
+  margin-bottom: 14px;
+  place-items: center;
+  border-radius: 50%;
+  background: #edf4e9;
+  color: #55734e;
+}
+
+.successTitle {
+  margin: 0 0 10px;
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 36px;
+  font-weight: 500;
+}
+
+.successText {
+  margin: 0 0 22px;
+  color: #5c574d;
+  font-size: 15px;
+}
+
+.successList {
+  margin: 0;
+  text-align: left;
+}
+
+.successList div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line, #e6e1d7);
+  font-size: 14px;
+}
+
+.successList dt {
+  color: var(--muted, #7b786f);
+}
+
+.successList dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
+@media (max-width: 560px) {
+  .hero {
+    padding: 28px 16px 20px;
+  }
+
+  .step {
+    padding: 20px 16px;
+  }
+
+  .successCard {
+    margin: 20px 12px 0;
+    padding: 28px 18px;
+  }
+}
