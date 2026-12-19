@@ -3,7 +3,7 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { AlertCircle, Ban, Bike, Car, CheckCircle2, Loader2, Minus, Moon, Plus, RefreshCw } from "lucide-react";
 import Calendar, { type DateRange } from "@/components/calendar";
-import { PARKING_CHOICES, type ParkingChoice } from "@/lib/booking-config";
+import { PARKING_CHOICES, PLATFORMS, type ParkingChoice, type Platform } from "@/lib/booking-config";
 import { formatDate, getNights, getUnit, UNITS, type UnitId } from "@/lib/stay";
 import styles from "./book.module.css";
 
@@ -30,6 +30,8 @@ export default function BookingClient() {
   const [names, setNames] = useState<string[]>(["", ""]);
   const [guests, setGuests] = useState(2);
   const [parking, setParking] = useState<ParkingChoice>("none");
+  const [platform, setPlatform] = useState<Platform | "">("");
+  const [phone, setPhone] = useState("");
   const [website, setWebsite] = useState(""); // hidden spam trap
 
   const [sending, setSending] = useState(false);
@@ -93,17 +95,21 @@ export default function BookingClient() {
   async function submit(event: FormEvent) {
     event.preventDefault();
     setError("");
+    if (!platform) return setError("Please tell us where you booked.");
     if (!unit) return setError("Please choose your suite.");
     if (!range.end) return setError("Please choose your check-in and check-out dates.");
     const empty = names.findIndex((n) => n.trim().length < 2);
     if (empty >= 0) return setError(`Please enter the name of guest ${empty + 1}.`);
+    if (!/^[0-9+()\-\s]{7,20}$/.test(phone.trim()) || phone.replace(/\D/g, "").length < 7) {
+      return setError("Please enter a valid contact number.");
+    }
 
     setSending(true);
     try {
       const response = await fetch("/api/booking", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ unitId: unit.id, checkIn: range.start, checkOut: range.end, names, guests, parking, website }),
+        body: JSON.stringify({ unitId: unit.id, checkIn: range.start, checkOut: range.end, names, phone, guests, parking, platform, website }),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
@@ -135,10 +141,12 @@ export default function BookingClient() {
           <h1 className={styles.successTitle}>Thank you, {names[0].trim().split(" ")[0]}!</h1>
           <p className={styles.successText}>Your details have been saved. See you soon!</p>
           <dl className={styles.successList}>
+            <div><dt>Booked on</dt><dd>{platform}</dd></div>
             <div><dt>Suite</dt><dd>{unit.shortName}</dd></div>
             <div><dt>Check-in</dt><dd>{formatDate(range.start, true)}</dd></div>
             <div><dt>Check-out</dt><dd>{formatDate(range.end, true)}</dd></div>
             <div><dt>Guests</dt><dd>{names.map((n) => n.trim()).join(", ")}</dd></div>
+            <div><dt>Contact number</dt><dd>{phone}</dd></div>
             <div><dt>Parking</dt><dd>{PARKING_CHOICES.find((p) => p.id === parking)?.label}</dd></div>
           </dl>
         </section>
@@ -156,9 +164,26 @@ export default function BookingClient() {
       </section>
 
       <form className={styles.form} onSubmit={submit} noValidate>
+        {/* Platform */}
+        <section className={styles.step}>
+          <h2>1. Where did you book?</h2>
+          <label className={styles.field}>
+            <select
+              value={platform}
+              onChange={(e) => { setPlatform(e.target.value as Platform | ""); setError(""); }}
+              aria-label="Where did you book"
+            >
+              <option value="" disabled>Choose one…</option>
+              {PLATFORMS.map((p) => (
+                <option key={p} value={p}>{p}</option>
+              ))}
+            </select>
+          </label>
+        </section>
+
         {/* Suite */}
         <section className={styles.step}>
-          <h2>1. Which suite did you book?</h2>
+          <h2>2. Which suite did you book?</h2>
           <div className={styles.choices} role="radiogroup" aria-label="Suite">
             {UNITS.map((u) => (
               <button
@@ -180,7 +205,7 @@ export default function BookingClient() {
 
         {/* Dates */}
         <section className={`${styles.step} ${!unit ? styles.stepLocked : ""}`}>
-          <h2>2. Your check-in and check-out dates</h2>
+          <h2>3. Your check-in and check-out dates</h2>
           {unit && <p className={styles.help}>Tap your check-in date, then your check-out date. Greyed-out dates are not available.</p>}
           {!unit ? (
             <p className={styles.note}>Choose your suite first.</p>
@@ -220,7 +245,7 @@ export default function BookingClient() {
         <section className={styles.step}>
           <div>
             <div className={styles.field}>
-              <span>3. Number of guests</span>
+              <span>4. Number of guests</span>
               <div className={styles.stepper}>
                 <button type="button" aria-label="Fewer guests" onClick={() => changeGuests(Math.max(1, guests - 1))} disabled={guests <= 1}><Minus size={16} /></button>
                 <output aria-live="polite">{guests}</output>
@@ -229,7 +254,7 @@ export default function BookingClient() {
             </div>
 
             <div className={styles.field}>
-              <span>4. Guest names <em>(one per guest)</em></span>
+              <span>5. Guest names <em>(one per guest)</em></span>
               {names.map((value, i) => (
                 <input
                   key={i}
@@ -243,8 +268,22 @@ export default function BookingClient() {
               ))}
             </div>
 
+            <label className={styles.field}>
+              <span>6. Contact number</span>
+              <input
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                placeholder="0917 123 4567"
+                maxLength={20}
+                required
+              />
+            </label>
+
             <div className={styles.field}>
-              <span>5. Parking</span>
+              <span>7. Parking</span>
               <div className={styles.choices} role="radiogroup" aria-label="Parking">
                 {PARKING_CHOICES.map((choice) => {
                   const Icon = PARKING_ICONS[choice.id];
