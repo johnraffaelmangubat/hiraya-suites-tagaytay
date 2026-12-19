@@ -1,5 +1,5 @@
 import { readAvailability } from "@/lib/availability";
-import { readSheetAvailability } from "@/lib/booking-sheet";
+import { readSheetAvailability, type SheetUnitAvailability } from "@/lib/booking-sheet";
 import { addDays, todayInManila, UNITS, type UnitId } from "@/lib/stay";
 
 export type BookingUnitAvailability = {
@@ -21,32 +21,59 @@ function nextMonth(yearMonth: string) {
 }
 
 /**
- * Dates a guest cannot pick, per suite:
- *  - nights already filled in the Google Sheet (the main source)
- *  - plus blocked dates the website already knew (Airbnb calendars / manual blocks)
- *  - plus months that have no table in the sheet yet
+ * Dates a guest cannot pick, per suite. A date is blocked if it is taken in:
+ *  - the Google Sheet (rows with a Guest Name), or
+ *  - the Airbnb calendars / dates blocked on the website.
+ *
+ * If the Google Sheet can't be read, the calendar still loads using the
+ * Airbnb calendars only. If Airbnb can't be read, the sheet alone is used.
+ * Only if BOTH fail does the calendar show an error.
  */
 export async function readBookingAvailability() {
   const today = todayInManila();
   const thisMonth = today.slice(0, 7);
-  const sheet = await readSheetAvailability();
 
-  let siteBlocked: Record<string, string[]> = {};
+  // 1) Google Sheet
+  let sheet: Record<UnitId, SheetUnitAvailability> | null = null;
+  try {
+    sheet = await readSheetAvailability();
+  } catch (error) {
+    console.error("[booking] Google Sheet unavailable, using Airbnb only:", error);
+  }
+
+  // 2) Airbnb calendars + website blocks
+  let siteBlocked: Record<string, string[]> | null = null;
   let globalMax = addDays(today, 365);
-
   try {
     const site = await readAvailability();
     globalMax = site.maxDate;
     siteBlocked = Object.fromEntries(site.units.map((u) => [u.id, u.blockedDates]));
   } catch (error) {
-    // The sheet is the main source; keep going if Airbnb/database is unavailable.
-    console.error("[booking] site availability unavailable:", error);
+    console.error("[booking] Airbnb/website calendar unavailable, using the sheet only:", error);
+  }
+
+  if (!sheet && !siteBlocked) {
+    throw new Error("Neither the Google Sheet nor the Airbnb calendars could be read.");
   }
 
   const units: BookingUnitAvailability[] = UNITS.map((unit) => {
-    const months = new Set(sheet[unit.id].months.filter((m) => m >= thisMonth));
-    const blocked = new Set<string>([...sheet[unit.id].booked, ...(siteBlocked[unit.id] ?? [])]);
+    const blocked = new Set<string>([
+      ...(sheet?.[unit.id].booked ?? []),
+      ...(siteBlocked?.[unit.id] ?? []),
+    ]);
 
+    // Without the sheet we don't know which months have tables:
+    // show the Airbnb calendar for the whole year.
+    if (!sheet) {
+      return {
+        id: unit.id,
+        open: true,
+        maxDate: globalMax,
+        blockedDates: [...blocked].filter((d) => d >= today && d <= globalMax).sort(),
+      };
+    }
+
+    const months = new Set(sheet[unit.id].months.filter((m) => m >= thisMonth));
     if (months.size === 0) {
       return { id: unit.id, open: false, maxDate: today, blockedDates: [] };
     }
@@ -72,5 +99,5 @@ export async function readBookingAvailability() {
     };
   });
 
-  return { today, units };
+  return { today, units, sheetOk: Boolean(sheet) };
 }
