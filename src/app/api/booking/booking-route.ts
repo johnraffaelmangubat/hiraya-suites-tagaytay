@@ -2,8 +2,8 @@ import { Resend } from "resend";
 import { NextRequest, NextResponse } from "next/server";
 import { readAvailability } from "@/lib/availability";
 import { isParkingChoice, PARKING_CHOICES } from "@/lib/booking-config";
-import { writeSheetBooking } from "@/lib/booking-sheet";
-import { getNights, getUnit, isDateKey, todayInManila, UNITS, type UnitId } from "@/lib/stay";
+import { writeGuestDetails } from "@/lib/booking-sheet";
+import { getNights, getUnit, isDateKey, UNITS, type UnitId } from "@/lib/stay";
 
 export const dynamic = "force-dynamic";
 // Give Google enough time to answer (the default limit can be 10 seconds).
@@ -23,9 +23,10 @@ function fail(error: string, status = 400, extra: Record<string, unknown> = {}) 
   return NextResponse.json({ error, ...extra }, { status });
 }
 
-// Guest details form (/book): writes Guest Name, Check-in, Check-out,
-// No. of pax and Parking? into the suite's table in the Google Sheet,
-// and adds what the guest typed as a note on the Guest Name cell.
+// Guest details form (/book).
+// Fills Check-in, Check-out, No. of pax and Parking? in the suite's table
+// (e.g. "Tower B: 930") and adds the guest names as a note on the
+// Guest Name cell. The Guest Name cell text itself is not changed.
 export async function POST(request: NextRequest) {
   let body: Record<string, unknown>;
   try {
@@ -51,7 +52,6 @@ export async function POST(request: NextRequest) {
   const names = Array.isArray(body.names)
     ? body.names.map((n) => (typeof n === "string" ? n.trim().replace(/\s+/g, " ") : ""))
     : [];
-  const name = names[0] ?? ""; // main guest goes in the Guest Name column
   const parking = body.parking;
   const checkIn = body.checkIn;
   const checkOut = body.checkOut;
@@ -61,28 +61,25 @@ export async function POST(request: NextRequest) {
   }
   if (names.length !== guests) return fail("Please enter a name for each guest.");
   const badName = names.findIndex((n) => n.length < 2 || n.length > 80);
-  if (badName >= 0) return fail(`Please enter the name of guest ${badName + 1}.`);
+  if (badName >= 0) return fail(`Please enter the full name of guest ${badName + 1}.`);
   if (!isParkingChoice(parking)) return fail("Please choose a parking option.");
   if (!isDateKey(checkIn) || !isDateKey(checkOut) || checkOut <= checkIn) {
     return fail("Please choose your check-in and check-out dates.");
   }
 
-  const nights = getNights(checkIn, checkOut);
-
-  // ---- quick checks before asking Google -------------------------------
-  if (checkIn < todayInManila()) return fail("Please choose dates from today onwards.", 409, { refresh: true });
-
-  // Dates blocked on Airbnb / the website (the sheet is checked by the
-  // Apps Script itself, right before it writes — one trip to Google only).
+  // ---- same availability as the homepage calendar ----------------------
   try {
-    const site = await readAvailability();
-    const airbnb = new Set(site.units.find((u) => u.id === unitId)?.blockedDates ?? []);
-    if (nights.some((night) => airbnb.has(night))) {
-      return fail("Some of those dates are already taken. Please check your dates.", 409, { refresh: true });
+    const availability = await readAvailability();
+    const blocked = new Set(availability.units.find((u) => u.id === unitId)?.blockedDates ?? []);
+    if (checkIn < availability.today || checkOut > availability.maxDate) {
+      return fail("Please choose dates within the calendar.", 409, { refresh: true });
+    }
+    if (getNights(checkIn, checkOut).some((night) => blocked.has(night))) {
+      return fail("Some of those dates are not available. Please choose other dates.", 409, { refresh: true });
     }
   } catch (error) {
-    // Airbnb calendar unavailable — the sheet check below still protects the dates.
-    console.error("[guest form] Airbnb check skipped:", error);
+    console.error("[guest form] availability check failed:", error);
+    return fail("We couldn't check the calendar right now. Please try again in a moment.", 503);
   }
 
   // ---- write to the Google Sheet --------------------------------------
@@ -91,30 +88,22 @@ export async function POST(request: NextRequest) {
   const note = [
     "Guest form",
     ...names.map((n, i) => `Guest ${i + 1}: ${n}`),
-    `Check-in: ${checkIn}`,
-    `Check-out: ${checkOut}`,
-    `Guests: ${guests}`,
-    `Parking: ${parkingChoice.label}`,
     `Sent: ${sent}`,
   ].join("\n");
 
   try {
-    const reply = await writeSheetBooking({
+    const reply = await writeGuestDetails({
       unitId,
       checkIn,
       checkOut,
-      name,
       guests,
       parking: parkingChoice.sheetValue,
       note,
     });
 
     if (!reply.ok) {
-      if (reply.code === "DATES_TAKEN") {
-        return fail("Some of those dates are already taken. Please check your dates.", 409, { refresh: true });
-      }
       if (reply.code === "NO_TABLE") {
-        return fail(`That month isn't in the form yet for ${unit.shortName}. Please message us.`, 409);
+        return fail(`That month isn't in our records yet for ${unit.shortName}. Please message us.`, 409);
       }
       console.error("[guest form] sheet error:", reply.error);
       return fail("We couldn't save your details right now. Please try again in a moment.", 503);
@@ -131,8 +120,18 @@ export async function POST(request: NextRequest) {
       await resend.emails.send({
         from: "Hiraya Suites <onboarding@resend.dev>",
         to: "johnraffaelmangubat@gmail.com",
-        subject: `Guest form — ${unit.shortName} (${name})`,
-        text: `${note}\n\nAlready added to the Google Sheet.`,
+        subject: `Guest form — ${unit.shortName} (${names[0]})`,
+        text: [
+          `Suite: ${unit.shortName}`,
+          `Check-in: ${checkIn}`,
+          `Check-out: ${checkOut}`,
+          `No. of pax: ${guests}`,
+          `Parking: ${parkingChoice.label}`,
+          "",
+          note,
+          "",
+          "Already added to the Google Sheet.",
+        ].join("\n"),
       });
     } catch (error) {
       console.error("[guest form] email failed:", error);
