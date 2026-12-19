@@ -55,6 +55,8 @@ export async function POST(request: NextRequest) {
   const parking = body.parking;
   const platform = body.platform;
   const phone = typeof body.phone === "string" ? body.phone.trim() : "";
+  const driver = typeof body.driver === "string" ? body.driver.trim().replace(/\s+/g, " ") : "";
+  const plate = typeof body.plate === "string" ? body.plate.trim().replace(/\s+/g, " ").toUpperCase() : "";
   const checkIn = body.checkIn;
   const checkOut = body.checkOut;
 
@@ -69,6 +71,10 @@ export async function POST(request: NextRequest) {
     return fail("Please enter a valid contact number.");
   }
   if (!isParkingChoice(parking)) return fail("Please choose a parking option.");
+  if (parking !== "none") {
+    if (driver.length < 2 || driver.length > 80) return fail("Please enter the driver's name.");
+    if (plate.length < 2 || plate.length > 20) return fail("Please enter the plate number.");
+  }
   if (!isDateKey(checkIn) || !isDateKey(checkOut) || checkOut <= checkIn) {
     return fail("Please choose your check-in and check-out dates.");
   }
@@ -95,6 +101,7 @@ export async function POST(request: NextRequest) {
     "Guest form",
     ...names.map((n, i) => `Guest ${i + 1}: ${n}`),
     `Contact: ${phone}`,
+    ...(parking !== "none" ? [`Parking: ${parkingChoice.label}`, `Driver: ${driver}`, `Plate: ${plate}`] : []),
     `Sent: ${sent}`,
   ].join("\n");
 
