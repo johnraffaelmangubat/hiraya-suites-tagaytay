@@ -32,6 +32,8 @@ export default function BookingClient() {
   const [parking, setParking] = useState<ParkingChoice>("none");
   const [platform, setPlatform] = useState<Platform | "">("");
   const [phone, setPhone] = useState("");
+  const [driver, setDriver] = useState("");
+  const [plate, setPlate] = useState("");
   const [website, setWebsite] = useState(""); // hidden spam trap
 
   const [sending, setSending] = useState(false);
@@ -59,6 +61,7 @@ export default function BookingClient() {
   const unitAvailability = availability?.units.find((u) => u.id === unitId) ?? null;
   const blocked = useMemo(() => new Set(unitAvailability?.blockedDates ?? []), [unitAvailability]);
   const nights = range.start && range.end ? getNights(range.start, range.end).length : 0;
+  const needsVehicle = parking !== "none";
 
   function chooseUnit(id: UnitId) {
     if (id !== unitId) {
@@ -103,13 +106,18 @@ export default function BookingClient() {
     if (!/^[0-9+()\-\s]{7,20}$/.test(phone.trim()) || phone.replace(/\D/g, "").length < 7) {
       return setError("Please enter a valid contact number.");
     }
+    if (needsVehicle && driver.trim().length < 2) return setError("Please enter the driver's name.");
+    if (needsVehicle && plate.trim().length < 2) return setError("Please enter the plate number.");
 
     setSending(true);
     try {
       const response = await fetch("/api/booking", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ unitId: unit.id, checkIn: range.start, checkOut: range.end, names, phone, guests, parking, platform, website }),
+        body: JSON.stringify({
+          unitId: unit.id, checkIn: range.start, checkOut: range.end, names, phone, guests, parking, platform, website,
+          driver: needsVehicle ? driver : "", plate: needsVehicle ? plate : "",
+        }),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
@@ -148,6 +156,8 @@ export default function BookingClient() {
             <div><dt>Guests</dt><dd>{names.map((n) => n.trim()).join(", ")}</dd></div>
             <div><dt>Contact number</dt><dd>{phone}</dd></div>
             <div><dt>Parking</dt><dd>{PARKING_CHOICES.find((p) => p.id === parking)?.label}</dd></div>
+            {needsVehicle && <div><dt>Driver</dt><dd>{driver.trim()}</dd></div>}
+            {needsVehicle && <div><dt>Plate number</dt><dd>{plate.trim().toUpperCase()}</dd></div>}
           </dl>
         </section>
       </main>
@@ -303,6 +313,35 @@ export default function BookingClient() {
                 })}
               </div>
             </div>
+
+            {needsVehicle && (
+              <>
+                <label className={styles.field}>
+                  <span>Driver&apos;s name</span>
+                  <input
+                    value={driver}
+                    onChange={(e) => setDriver(e.target.value)}
+                    autoComplete="off"
+                    placeholder="Full name of the driver"
+                    maxLength={80}
+                    required
+                  />
+                </label>
+
+                <label className={styles.field}>
+                  <span>Plate number</span>
+                  <input
+                    value={plate}
+                    onChange={(e) => setPlate(e.target.value.toUpperCase())}
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    placeholder="ABC 1234"
+                    maxLength={20}
+                    required
+                  />
+                </label>
+              </>
+            )}
 
             {/* spam trap: hidden from people */}
             <label className={styles.trap} aria-hidden="true">
