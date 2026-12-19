@@ -7,13 +7,14 @@ import { PARKING_CHOICES, type ParkingChoice } from "@/lib/booking-config";
 import { formatDate, getNights, getUnit, UNITS, type UnitId } from "@/lib/stay";
 import styles from "./book.module.css";
 
-type UnitAvailability = { id: UnitId; open: boolean; maxDate: string; blockedDates: string[] };
-type Availability = { today: string; units: UnitAvailability[] };
+// Same data as the homepage availability calendar (/api/availability).
+type UnitAvailability = { id: UnitId; blockedDates: string[] };
+type Availability = { today: string; maxDate: string; units: UnitAvailability[] };
 
 const PARKING_ICONS = { none: Ban, car: Car, motor: Bike } as const;
 
 async function fetchAvailability(): Promise<Availability> {
-  const response = await fetch("/api/booking/availability", { cache: "no-store" });
+  const response = await fetch("/api/availability", { cache: "no-store" });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || "Could not load the calendar.");
   return data as Availability;
@@ -108,7 +109,7 @@ export default function BookingClient() {
       if (!response.ok) {
         setError(
           data.error ||
-            `The server took too long to answer (error ${response.status}). Please check with us before sending again, in case it was already saved.`,
+            `Something went wrong (error ${response.status}). Please message us before sending again, in case it was already saved.`,
         );
         if (data.refresh) {
           setRange({ start: "", end: "" });
@@ -168,6 +169,8 @@ export default function BookingClient() {
                 onClick={() => chooseUnit(u.id)}
                 className={`${styles.choice} ${unitId === u.id ? styles.choiceSelected : ""}`}
               >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={u.heroImage} alt="" className={styles.suiteImage} />
                 <strong className={styles.suiteName}>{u.shortName}</strong>
                 <small>{u.name.replace(u.shortName, "").trim()}</small>
               </button>
@@ -178,6 +181,7 @@ export default function BookingClient() {
         {/* Dates */}
         <section className={`${styles.step} ${!unit ? styles.stepLocked : ""}`}>
           <h2>2. Your check-in and check-out dates</h2>
+          {unit && <p className={styles.help}>Tap your check-in date, then your check-out date. Greyed-out dates are not available.</p>}
           {!unit ? (
             <p className={styles.note}>Choose your suite first.</p>
           ) : loadError ? (
@@ -192,7 +196,7 @@ export default function BookingClient() {
                 <Calendar
                   unit={unit}
                   today={availability.today}
-                  maxDate={unitAvailability.maxDate}
+                  maxDate={availability.maxDate}
                   blocked={blocked}
                   range={range}
                   onSelect={selectDate}
@@ -225,7 +229,7 @@ export default function BookingClient() {
             </div>
 
             <div className={styles.field}>
-              <span>4. Guest names</span>
+              <span>4. Guest names <em>(one per guest)</em></span>
               {names.map((value, i) => (
                 <input
                   key={i}
