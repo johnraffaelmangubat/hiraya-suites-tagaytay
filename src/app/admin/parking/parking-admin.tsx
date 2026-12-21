@@ -744,9 +744,9 @@ export default function ParkingAdmin() {
               const bookingLabel = hasCar
                 ? "Car booked"
                 : motorcycleCount === 1
-                  ? "1/2 motos"
+                  ? "1/2 motor"
                   : motorcycleCount >= 2
-                    ? "2 motos"
+                    ? "2 motor"
                     : "Available";
 
               const isToday = date === toISO(new Date());
@@ -809,7 +809,7 @@ export default function ParkingAdmin() {
               <i className="pa-dot pa-dot-free" /> Available
             </span>
             <span>
-              <i className="pa-dot pa-dot-reserved" /> Car / full motos
+              <i className="pa-dot pa-dot-reserved" /> Car / full motor
             </span>
             <span>
               <i className="pa-dot pa-dot-partial" /> 1 motorcycle booked
