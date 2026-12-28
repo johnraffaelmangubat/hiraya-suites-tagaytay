@@ -42,7 +42,6 @@ import {
   Monitor,
   ParkingCircle,
   Plus,
-  Quote,
   Refrigerator,
   ShieldCheck,
   ShoppingBag,
@@ -66,8 +65,8 @@ import Calendar, {
 } from "@/components/calendar";
 import Modal from "@/components/modal";
 import InquiryForm from "@/components/inquiry-form";
+import GuestNotesCarousel from "@/components/guest-notes-carousel";
 import SuiteDepthCarousel from "@/components/suite-depth-carousel";
-import progressStyles from "@/components/suite-depth-carousel.module.css";
 import {
   addDays,
   DEFAULT_UNIT,
@@ -80,9 +79,6 @@ import {
   type Unit,
   type UnitId,
 } from "@/lib/stay";
-
-/* How long each guest review stays on screen (milliseconds) */
-const REVIEW_SLIDE_MS = 5200;
 
 const navLinks = [
   { label: "The Suites", id: "suites" },
@@ -1286,18 +1282,6 @@ export default function StaycationSite({
       "privacy" | "credits" | null
     >(null);
 
-  const [reviewIndex, setReviewIndex] =
-    useState(0);
-
-  const [reviewsPaused, setReviewsPaused] =
-    useState(false);
-
-  const [reviewsPerView, setReviewsPerView] =
-    useState(2);
-
-  const reviewTouchStartX =
-    useRef<number | null>(null);
-
   const unit = useMemo<Unit>(
     () => getUnit(selectedUnit),
     [selectedUnit]
@@ -1382,45 +1366,6 @@ export default function StaycationSite({
     galleryIndex === null
       ? null
       : filteredPhotos[galleryIndex] ?? null;
-
-  const maxReviewIndex = Math.max(
-    0,
-    testimonials.length - reviewsPerView
-  );
-
-  const reviewPages = maxReviewIndex + 1;
-
-  useEffect(() => {
-    setReviewIndex((current) =>
-      Math.min(current, maxReviewIndex)
-    );
-  }, [maxReviewIndex]);
-
-  useEffect(() => {
-    if (reviewsPaused || reviewPages <= 1) {
-      return;
-    }
-
-    const timer = window.setInterval(() => {
-      setReviewIndex((current) =>
-        current >= maxReviewIndex ? 0 : current + 1
-      );
-    }, REVIEW_SLIDE_MS);
-
-    return () => window.clearInterval(timer);
-  }, [reviewsPaused, maxReviewIndex, reviewPages, reviewIndex]);
-
-  function goToPrevReview() {
-    setReviewIndex((current) =>
-      current <= 0 ? maxReviewIndex : current - 1
-    );
-  }
-
-  function goToNextReview() {
-    setReviewIndex((current) =>
-      current >= maxReviewIndex ? 0 : current + 1
-    );
-  }
 
   const loadAvailability =
     useCallback(async () => {
@@ -1581,30 +1526,6 @@ export default function StaycationSite({
     selectedUnit,
     unit.maxGuests,
   ]);
-
-  useEffect(() => {
-    const mql = window.matchMedia(
-      "(min-width: 900px)"
-    );
-
-    const applyReviewsPerView = () =>
-      setReviewsPerView(
-        mql.matches ? 2 : 1
-      );
-
-    applyReviewsPerView();
-
-    mql.addEventListener(
-      "change",
-      applyReviewsPerView
-    );
-
-    return () =>
-      mql.removeEventListener(
-        "change",
-        applyReviewsPerView
-      );
-  }, []);
 
   function selectDate(date: string) {
     if (
@@ -3545,186 +3466,35 @@ export default function StaycationSite({
           </div>
         </section>
 
-        <section className="reviews-section section" id="reviews"><div className="wrap">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">GUEST LOVE NOTES</p>
-            <h2>Stays that feel like<br /><em>a soft little yes.</em></h2>
-            <p>A few words from guests who slowed down with us.</p>
-          </div>
-          <div className="reviews-heading-side">
-            <div className="reviews-score">
-              <strong>5.0</strong>
-              <div>
-                <span className="reviews-stars" aria-hidden="true">
-                  {Array.from({ length: 5 }, (_, i) => (
-                    <Star key={i} size={14} fill="currentColor" />
-                  ))}
-                </span>
-                <small>Guest rating</small>
+        <section className="reviews-section section" id="reviews">
+          <div className="wrap">
+            <GuestNotesCarousel notes={testimonials}>
+              <p className="eyebrow">GUEST LOVE NOTES</p>
+
+              <h2>
+                Stays that feel like
+                <br />
+                <em>a soft little yes.</em>
+              </h2>
+
+              <p>A few words from guests who slowed down with us.</p>
+
+              <div className="reviews-score">
+                <strong>5.0</strong>
+
+                <div>
+                  <span className="reviews-stars" aria-hidden="true">
+                    {Array.from({ length: 5 }, (_, i) => (
+                      <Star key={i} size={14} fill="currentColor" />
+                    ))}
+                  </span>
+
+                  <small>Guest rating</small>
+                </div>
               </div>
-            </div>
-            <div className="reviews-controls" aria-label="Review slider controls">
-              <button type="button" className="icon-button reviews-nav" aria-label="Previous reviews" onClick={goToPrevReview}>
-                <ChevronLeft size={18} />
-              </button>
-              <button type="button" className="icon-button reviews-nav" aria-label="Next reviews" onClick={goToNextReview}>
-                <ChevronRight size={18} />
-              </button>
-            </div>
+            </GuestNotesCarousel>
           </div>
-        </div>
-
-        <div
-          className={`reviews-slider reviews-slider--${reviewsPerView}`}
-          onMouseEnter={() => setReviewsPaused(true)}
-          onMouseLeave={() => setReviewsPaused(false)}
-          onFocusCapture={() => setReviewsPaused(true)}
-          onBlurCapture={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-              setReviewsPaused(false);
-            }
-          }}
-          onTouchStart={(event) => {
-            reviewTouchStartX.current =
-              event.changedTouches[0]?.clientX ?? null;
-            setReviewsPaused(true);
-          }}
-          onTouchEnd={(event) => {
-            const startX = reviewTouchStartX.current;
-            const endX = event.changedTouches[0]?.clientX ?? null;
-            reviewTouchStartX.current = null;
-            setReviewsPaused(false);
-
-            if (startX == null || endX == null) return;
-
-            const delta = endX - startX;
-            if (Math.abs(delta) < 40) return;
-
-            if (delta < 0) goToNextReview();
-            else goToPrevReview();
-          }}
-        >
-          <div
-            className="reviews-track"
-            style={{
-              transform:
-                reviewsPerView > 1
-                  ? `translateX(calc(-${reviewIndex} * ((100% - var(--reviews-gap)) / ${reviewsPerView} + var(--reviews-gap))))`
-                  : `translateX(-${reviewIndex * 100}%)`,
-            }}
-            aria-live="polite"
-          >
-            {testimonials.map((review, index) => {
-              const isVisible =
-                index >= reviewIndex &&
-                index < reviewIndex + reviewsPerView;
-
-              return (
-                <article
-                  className={`review-card ${
-                    isVisible ? "is-active" : ""
-                  }`}
-                  key={review.name}
-                  aria-hidden={!isVisible}
-                >
-                  <div className="review-card-top">
-                    <Quote size={22} strokeWidth={1.4} />
-                    <div
-                      className="review-stars"
-                      aria-label={`${review.rating} out of 5 stars`}
-                    >
-                      {Array.from(
-                        { length: review.rating },
-                        (_, i) => (
-                          <Star
-                            key={i}
-                            size={13}
-                            fill="currentColor"
-                          />
-                        )
-                      )}
-                    </div>
-                  </div>
-
-                  <p>“{review.quote}”</p>
-
-                  <div className="review-author">
-                    <strong>{review.name}</strong>
-                    <span>{review.stay}</span>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-        </div>
-
-        <div
-          className={`${progressStyles.progress} ${progressStyles.reviewProgress}`}
-          role="tablist"
-          aria-label="Choose a guest review pair"
-        >
-          {Array.from({ length: reviewPages }, (_, page) => {
-            const startName =
-              testimonials[page]?.name ?? `page-${page}`;
-            const endName =
-              testimonials[
-                Math.min(
-                  page + reviewsPerView - 1,
-                  testimonials.length - 1
-                )
-              ]?.name;
-
-            return (
-              <button
-                key={`review-page-${page}-${startName}`}
-                type="button"
-                role="tab"
-                aria-selected={page === reviewIndex}
-                aria-label={
-                  reviewsPerView > 1
-                    ? `Show reviews from ${startName} and ${endName}`
-                    : `Show review from ${startName}`
-                }
-                className={progressStyles.reviewStep}
-                onClick={() => setReviewIndex(page)}
-              >
-                <span className={progressStyles.bar}>
-                  <span
-                    className={`${progressStyles.fill} ${
-                      page < reviewIndex ||
-                      (page === reviewIndex && reviewsPaused)
-                        ? progressStyles.isDone
-                        : page === reviewIndex
-                        ? progressStyles.isTiming
-                        : ""
-                    }`}
-                    style={{ animationDuration: `${REVIEW_SLIDE_MS}ms` }}
-                  />
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        <p className="reviews-slider-note">
-          {String(reviewIndex + 1).padStart(2, "0")}
-          {reviewsPerView > 1
-            ? `–${String(
-                Math.min(
-                  reviewIndex + reviewsPerView,
-                  testimonials.length
-                )
-              ).padStart(2, "0")}`
-            : ""}
-          {" / "}
-          {String(testimonials.length).padStart(2, "0")}
-          {" · "}
-          {reviewsPerView > 1
-            ? "Two guest notes at a time"
-            : "Swipe through guest love notes"}
-        </p>
-      </div></section>
+        </section>
 
       <section className="good-to-know-section section">
           <div className="wrap">

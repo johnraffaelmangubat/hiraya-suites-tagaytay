@@ -1,0 +1,252 @@
+/* GUEST LOVE NOTES - a pile of postcards.
+ * Colors come from the :root list at the top of globals.css.
+ * The progress bar and arrow looks are in suite-depth-carousel.module.css. */
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 560px);
+  grid-template-areas:
+    "heading pile"
+    "controls pile";
+  grid-template-rows: 1fr auto;
+  gap: 32px 72px;
+}
+
+.heading {
+  grid-area: heading;
+  align-self: center;
+}
+
+.heading > p:not(:first-child) {
+  margin-top: 16px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.heading h2 {
+  margin-top: 14px;
+}
+
+.heading :global(.reviews-score) {
+  width: fit-content;
+  margin-top: 24px;
+}
+
+/* ---------- The pile ---------- */
+
+.pile {
+  /* EDIT to change the look of the notes */
+  --peek: 16px; /* how far the notes behind stick out */
+  --tilt: 1.6deg; /* how crooked the notes behind lie */
+  --paper-color: var(--white);
+
+  grid-area: pile;
+  align-self: center;
+  display: grid;
+  min-width: 0;
+  padding: 10px 14px 44px;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.isDragging {
+  cursor: grabbing;
+}
+
+/* All notes share one grid cell, so the page never jumps in height */
+.note {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 300px;
+  margin: 0;
+  padding: 26px 28px 24px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper-color);
+  box-shadow: 0 20px 38px -20px #6b553247;
+  transform-origin: 50% 100%;
+  transform:
+    translate(
+      calc(var(--away) * -62%),
+      calc(var(--behind) * var(--peek))
+    )
+    rotate(calc(var(--away) * -7deg + var(--lean) * var(--tilt)))
+    scale(calc(1 - var(--behind) * .035));
+}
+
+/* The words appear once a note is nearly in front, so two notes are never
+ * readable on top of each other */
+.note > * {
+  opacity: clamp(0, 1.1 - var(--behind) * 1.8, 1);
+}
+
+.mark {
+  flex-shrink: 0;
+  color: #b79a6d;
+}
+
+.quote {
+  margin: auto 0;
+  padding: 14px 0 18px;
+  color: #5c503f;
+  font-family: var(--font-serif), serif;
+  font-size: 21px;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.42;
+  text-wrap: pretty;
+}
+
+.isShort {
+  font-size: 24px;
+  line-height: 1.38;
+}
+
+.isLong {
+  font-size: 18px;
+  line-height: 1.45;
+}
+
+.from {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 15px;
+  border-top: 1px solid var(--line);
+}
+
+.from strong {
+  display: block;
+  color: #524634;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.from span {
+  display: block;
+  margin-top: 4px;
+  color: #7d705b;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.stars {
+  display: flex;
+  flex-shrink: 0;
+  gap: 3px;
+  padding-bottom: 3px;
+  color: #b08a4d;
+}
+
+/* ---------- Arrows, pause and progress ---------- */
+
+.controls {
+  grid-area: controls;
+  padding-bottom: 34px;
+}
+
+.buttons {
+  display: flex;
+  gap: 10px;
+}
+
+.pause {
+  border-color: transparent;
+  background: transparent;
+}
+
+.steps {
+  gap: 5px;
+  max-width: 440px;
+  margin-top: 16px;
+}
+
+/* ---------- Tablets and phones ---------- */
+
+@media (max-width: 980px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "heading"
+      "pile"
+      "controls";
+    grid-template-rows: none;
+    gap: 26px;
+  }
+
+  .pile {
+    width: 100%;
+    max-width: 588px;
+    margin: 0 auto;
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    width: 100%;
+    max-width: 560px;
+    margin: 0 auto;
+    padding-bottom: 0;
+  }
+
+  .steps {
+    flex: 1;
+    max-width: none;
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 520px) {
+  .pile {
+    --peek: 13px;
+    padding: 4px 4px 38px;
+  }
+
+  .note {
+    min-height: 290px;
+    padding: 20px 18px 18px;
+  }
+
+  .quote {
+    padding: 12px 0 16px;
+    font-size: 19px;
+  }
+
+  .isShort {
+    font-size: 22px;
+  }
+
+  .isLong {
+    font-size: 16.5px;
+  }
+
+  .from {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .controls {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .buttons {
+    width: 100%;
+  }
+
+  .pause {
+    margin-left: auto;
+  }
+
+  .steps {
+    gap: 4px;
+  }
+}
