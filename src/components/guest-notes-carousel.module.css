@@ -38,11 +38,14 @@
 .pile {
   /* EDIT to change the look of the notes */
   --peek: 16px; /* how far the notes behind stick out */
+  --slide: -60%; /* how far a swiped note moves */
   --tilt: 1.6deg; /* how crooked the notes behind lie */
   --paper-color: var(--white);
 
   grid-area: pile;
   align-self: center;
+  /* keeps the turning notes below the menu bar while scrolling */
+  isolation: isolate;
   display: grid;
   min-width: 0;
   padding: 10px 14px 44px;
@@ -72,7 +75,7 @@
   transform-origin: 50% 100%;
   transform:
     translate(
-      calc(var(--away) * -62%),
+      calc(var(--away) * var(--slide)),
       calc(var(--behind) * var(--peek))
     )
     rotate(calc(var(--away) * -7deg + var(--lean) * var(--tilt)))
@@ -168,6 +171,13 @@
 }
 
 /* ---------- Tablets and phones ---------- */
+
+/* Less room beside the heading, so notes slide a shorter way */
+@media (min-width: 981px) and (max-width: 1240px) {
+  .pile {
+    --slide: -26%;
+  }
+}
 
 @media (max-width: 980px) {
   .layout {
