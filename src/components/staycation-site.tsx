@@ -219,9 +219,9 @@ const TOWER2_PHOTOS: GalleryPhoto[] = [
 const TOWER2 = UNITS.find((u) => u.id === "tower2")!;
 
 /* NEW UNIT  -  Airbnb listing link (EDIT). Leave "" to hide the button. */
-const TOWER2_AIRBNB_URL = "https://www.airbnb.com/h/hirayasuitestagaytaylowerpenthouse";
+const TOWER2_AIRBNB_URL = "airbnb.com/h/hirayasuitestagaytaylowerpenthouse";
 
-const photos: GalleryPhoto[] = [
+const photoList: GalleryPhoto[] = [
   {
     id: "hiraya-living",
     src: "/images/towerb/bedroom.jpg",
@@ -531,6 +531,20 @@ const photos: GalleryPhoto[] = [
   },
 ];
 
+/* Gives every photo its own id ("suite-filename") and a matching description */
+const photos: GalleryPhoto[] = photoList.map((photo) => ({
+  ...photo,
+  id: `${photo.suite}-${photo.src
+    .split("/")
+    .pop()!
+    .replace(/\.\w+$/, "")
+    .toLowerCase()}`,
+  alt:
+    photo.suite === "tower2"
+      ? photo.alt
+      : `${photo.room}, ${suiteLabel(photo.suite)}`,
+}));
+
 const galleryGroups: {
   id: GallerySuite;
   label: string;
@@ -603,7 +617,39 @@ const galleryFilters: {
   },
 ];
 
-const GALLERY_PREVIEW_LIMIT = 3;
+/* EDIT: the five photos shown for each group. The first one is the big one.
+ * Each name is the suite plus the photo's file name, for example
+ * /images/tower4/kitchen-one.jpg is "mayumi-kitchen-one". */
+const GALLERY_PREVIEW: Record<GallerySuite, string[]> = {
+  hiraya: [
+    "hiraya-living-three",
+    "hiraya-bedroom-two",
+    "hiraya-living-one",
+    "hiraya-cr-one",
+    "hiraya-balcony-one",
+  ],
+  mayumi: [
+    "mayumi-bedroom-five",
+    "mayumi-bedroom-one",
+    "mayumi-living-one",
+    "mayumi-bedroom-four",
+    "mayumi-kitchen-one",
+  ],
+  tower2: [
+    "tower2-bed-five",
+    "tower2-tv",
+    "tower2-dining-table",
+    "tower2-cr",
+    "tower2-mirror-kitchen",
+  ],
+  shared: [
+    "shared-outdoor-pools",
+    "shared-clubhouse-lounge",
+    "shared-badminton",
+    "shared-billiards",
+    "shared-clubhouse-garden",
+  ],
+};
 
 function suiteLabel(suite: GallerySuite): string {
   if (suite === "hiraya") return "Tower B";
@@ -1322,28 +1368,17 @@ export default function StaycationSite({
     []
   );
 
-  const galleryCollections = useMemo(
-    () =>
-      galleryGroups.map((group) => {
-        const groupPhotos =
-          photosForSuite(group.id);
+  const [galleryTab, setGalleryTab] = useState<GallerySuite>(DEFAULT_UNIT);
 
-        return {
-          ...group,
-          photos: groupPhotos,
-          preview: groupPhotos.slice(
-            0,
-            GALLERY_PREVIEW_LIMIT
-          ),
-          remaining: Math.max(
-            0,
-            groupPhotos.length -
-              GALLERY_PREVIEW_LIMIT
-          ),
-        };
-      }),
-    []
-  );
+  const activeCollection = useMemo(() => {
+    const group =
+      galleryGroups.find((item) => item.id === galleryTab) ?? galleryGroups[0];
+    const all = photosForSuite(group.id);
+    const preview = GALLERY_PREVIEW[group.id]
+      .map((id) => all.find((photo) => photo.id === id))
+      .filter((photo) => photo !== undefined);
+    return { ...group, photos: all, preview };
+  }, [galleryTab]);
 
   const activeGalleryPhoto =
     galleryIndex === null
@@ -2047,7 +2082,7 @@ export default function StaycationSite({
                   photos.find(
                     (photo) =>
                       photo.id ===
-                      "mayumi-studio"
+                      "mayumi-bedroom"
                   )!.alt
                 }
                 fill
@@ -3055,229 +3090,87 @@ export default function StaycationSite({
                 Wish you were{" "}
                 <em>here.</em>
               </h2>
-
-              <p>
-                Photos are grouped by suite, with a short preview on the page. Open any group to browse the full set without making the page endless.
-              </p>
             </div>
 
             <button
               type="button"
               className="button button-outline"
-              onClick={() =>
-                openGallery("all")
-              }
+              onClick={() => openGallery("all")}
             >
-              <Grid2X2 size={16} /> View all{" "}
-              {photoCounts.all} photos
+              <Grid2X2 size={16} /> View all {photoCounts.all} photos
             </button>
           </div>
 
-          <div
-            className="gallery-collections"
-            aria-label="Photo collections by suite"
-          >
-            {galleryCollections.map(
-              (collection) => (
-                <article
-                  key={collection.id}
-                  className={`gallery-collection suite-${collection.id}`}
-                >
-                  <div className="gallery-collection-header">
-                    <div>
-                      <span
-                        className={`gallery-suite-badge suite-${collection.id}`}
-                      >
-                        {suiteShort(
-                          collection.id
-                        )}
-                      </span>
-
-                      <h3>
-                        {collection.label}
-                      </h3>
-
-                      <p>
-                        {collection.blurb}
-                      </p>
-                    </div>
-
-                    <div className="gallery-collection-meta">
-                      <strong>
-                        {
-                          collection.photos
-                            .length
-                        }
-                      </strong>
-
-                      <span>
-                        {collection.photos
-                          .length === 1
-                          ? "photo"
-                          : "photos"}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="gallery-collection-grid">
-                    {collection.preview.map(
-                      (photo, index) => {
-                        const isLastPreview =
-                          index ===
-                            collection
-                              .preview
-                              .length -
-                              1 &&
-                          collection.remaining >
-                            0;
-
-                        return (
-                          <button
-                            type="button"
-                            className={`gallery-photo gallery-photo--preview suite-${photo.suite}${
-                              isLastPreview
-                                ? " has-more"
-                                : ""
-                            }`}
-                            key={photo.id}
-                            onClick={() =>
-                              openGallery(
-                                collection.id,
-                                photo.id
-                              )
-                            }
-                            aria-label={
-                              isLastPreview
-                                ? `View all ${collection.photos.length} ${collection.label} photos`
-                                : `View ${suiteLabel(photo.suite)} · ${photo.room}`
-                            }
-                          >
-                            <Image
-                              src={photo.src}
-                              alt={photo.alt}
-                              fill
-                              sizes="(max-width: 700px) 90vw, 360px"
-                            />
-
-                            <span
-                              className={`gallery-suite-badge suite-${photo.suite}`}
-                            >
-                              {suiteShort(
-                                photo.suite
-                              )}
-                            </span>
-
-                            {isLastPreview ? (
-                              <span className="gallery-more-overlay">
-                                <Grid2X2
-                                  size={18}
-                                />
-
-                                <strong>
-                                  +
-                                  {
-                                    collection.remaining
-                                  }{" "}
-                                  more
-                                </strong>
-
-                                <small>
-                                  View full{" "}
-                                  {suiteShort(
-                                    collection.id
-                                  )}{" "}
-                                  gallery
-                                </small>
-                              </span>
-                            ) : (
-                              <>
-                                <span className="gallery-photo-arrow">
-                                  <ArrowUpRight
-                                    size={18}
-                                  />
-                                </span>
-
-                                <span className="gallery-photo-label">
-                                  <span>
-                                    {String(
-                                      index +
-                                        1
-                                    ).padStart(
-                                      2,
-                                      "0"
-                                    )}
-                                  </span>
-
-                                  {photo.room}
-                                </span>
-                              </>
-                            )}
-                          </button>
-                        );
-                      }
-                    )}
-                  </div>
-
-                  <div className="gallery-collection-actions">
-                    <button
-                      type="button"
-                      className="button button-outline"
-                      onClick={() =>
-                        openGallery(
-                          collection.id
-                        )
-                      }
-                    >
-                      View all{" "}
-                      {
-                        collection.photos
-                          .length
-                      }{" "}
-                      {suiteShort(
-                        collection.id
-                      )}{" "}
-                      photos{" "}
-                      <ArrowUpRight
-                        size={16}
-                      />
-                    </button>
-
-                    {collection.id !==
-                      "shared" && (
-                      <button
-                        type="button"
-                        className="text-link"
-                        onClick={() => {
-                          selectUnit(
-                            collection.id as UnitId
-                          );
-
-                          document
-                            .getElementById(
-                              "availability"
-                            )
-                            ?.scrollIntoView({
-                              behavior:
-                                "smooth",
-                            });
-                        }}
-                      >
-                        Check{" "}
-                        {suiteShort(
-                          collection.id
-                        )}{" "}
-                        dates{" "}
-                        <ArrowRight
-                          size={15}
-                        />
-                      </button>
-                    )}
-                  </div>
-                </article>
-              )
-            )}
+          <div className="gx-tabs" role="tablist" aria-label="Photos by suite">
+            {galleryGroups.map((group) => (
+              <button
+                key={group.id}
+                type="button"
+                role="tab"
+                aria-selected={group.id === galleryTab}
+                className={group.id === galleryTab ? "is-active" : ""}
+                onClick={() => setGalleryTab(group.id)}
+              >
+                {group.id === "shared" ? "Shared spaces" : suiteShort(group.id)}
+              </button>
+            ))}
           </div>
-          
+
+          <div className="gx-mosaic" key={galleryTab}>
+            {activeCollection.preview.map((photo, index) => (
+              <button
+                type="button"
+                className="gx-photo"
+                key={photo.id}
+                onClick={() => openGallery(activeCollection.id, photo.id)}
+                aria-label={`View ${suiteLabel(photo.suite)}: ${photo.room}`}
+              >
+                <Image
+                  src={photo.src}
+                  alt={photo.alt}
+                  fill
+                  sizes={
+                    index === 0
+                      ? "(max-width: 700px) 100vw, 640px"
+                      : "(max-width: 700px) 50vw, 320px"
+                  }
+                />
+                <span className="gx-label">{photo.room}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="gx-foot">
+            <p>
+              <strong>{activeCollection.label}</strong> {activeCollection.blurb}
+            </p>
+
+            <div className="gx-links">
+              <button
+                type="button"
+                className="text-link"
+                onClick={() => openGallery(activeCollection.id)}
+              >
+                View all {activeCollection.photos.length}{" "}
+                {suiteShort(activeCollection.id)} photos
+              </button>
+
+              {activeCollection.id !== "shared" && (
+                <button
+                  type="button"
+                  className="text-link"
+                  onClick={() => {
+                    selectUnit(activeCollection.id as UnitId);
+                    document
+                      .getElementById("availability")
+                      ?.scrollIntoView({ behavior: "smooth" });
+                  }}
+                >
+                  Check {suiteShort(activeCollection.id)} dates
+                </button>
+              )}
+            </div>
+          </div>
         </section>
 
         <section
