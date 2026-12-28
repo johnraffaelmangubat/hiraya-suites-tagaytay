@@ -4,4 +4,4 @@ export const SITE_URL = "https://hirayasuitestagaytay.com";
 
 /* Paste the code from Google Search Console between the quotes.
  * Only the code itself, not the whole <meta> tag. */
-export const GOOGLE_VERIFICATION = "";
+export const GOOGLE_VERIFICATION = "NcABLxGpSSdfoI6XFaiaa3lH3bKzdTw-Y0mpkU3izMA";
