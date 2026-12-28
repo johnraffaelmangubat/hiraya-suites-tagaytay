@@ -1,0 +1,545 @@
+/* CHOOSE YOUR SUITE - depth carousel.
+ * Colors come from the :root list at the top of globals.css. */
+
+/* ---------- The ring of photos ---------- */
+
+.stage {
+  /* EDIT to tune the depth */
+  --card-width: min(620px, 56cqw);
+  --spread: min(640px, 55cqw); /* how far apart the side photos sit */
+  --distance: 720px; /* how far back they go */
+  --turn: 34deg; /* how much they angle inward */
+
+  /* The side photos run to the page edges and stop there, so the page
+   * never scrolls sideways. --edge matches the side margins of .wrap. */
+  --edge: max(56px, 50vw - 628px);
+  margin: 0 calc(var(--edge) * -1);
+  overflow-x: clip;
+
+  container-type: inline-size;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ring {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding: 6px 0 44px;
+  perspective: 1500px;
+  perspective-origin: 50% 42%;
+}
+
+.card {
+  grid-area: 1 / 1;
+  position: relative;
+  width: var(--card-width);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--white);
+  box-shadow: 0 30px 50px -22px #6b553259;
+  cursor: pointer;
+  transform:
+    translate3d(
+      calc(var(--side) * var(--spread)),
+      0,
+      calc(var(--depth) * var(--distance) * -1)
+    )
+    rotateY(calc(var(--side) * var(--turn) * -1));
+  will-change: transform;
+}
+
+.isFront {
+  cursor: grab;
+}
+
+.isDragging .card {
+  cursor: grabbing;
+}
+
+.photo {
+  position: relative;
+  aspect-ratio: 3 / 2;
+  background: #e4dcc9;
+}
+
+.photo img {
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.selected {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  padding: 7px 13px;
+  border-radius: 30px;
+  background: var(--bronze);
+  color: #fffaf0;
+  font-size: 14px;
+}
+
+.plate {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 14px;
+  padding: 14px 20px 15px;
+}
+
+.plate strong {
+  font-family: var(--font-serif), serif;
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1.2;
+  color: #524634;
+  white-space: nowrap;
+}
+
+.plate span {
+  color: #715d42;
+  font-size: 13px;
+  letter-spacing: 1.2px;
+  text-align: right;
+}
+
+/* Photos further back fade into light mist, not into shadow */
+.mist {
+  position: absolute;
+  inset: 0;
+  background: var(--paper);
+  opacity: calc(var(--depth) * .62);
+  pointer-events: none;
+  transition: opacity .2s;
+}
+
+@media (hover: hover) {
+  .stage:not(.isDragging) .card:not(.isFront):hover .mist {
+    opacity: calc(var(--depth) * .25);
+  }
+}
+
+/* ---------- Arrows ---------- */
+
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 26px;
+}
+
+.arrow {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--bronze-dark);
+  transition: background .2s, border-color .2s;
+}
+
+.arrow:hover {
+  border-color: var(--bronze);
+  background: var(--sand);
+}
+
+/* ---------- Progress bars (suites + guest reviews) ---------- */
+
+.progress {
+  /* EDIT to change the look of both progress bars */
+  --bar-height: 4px;
+  --bar-color: var(--bronze);
+  --bar-empty: #e2dbcc;
+
+  display: flex;
+}
+
+.bar {
+  display: block;
+  width: 100%;
+  height: var(--bar-height);
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--bar-empty);
+}
+
+.fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--bar-color);
+  transform: scaleX(var(--fill, 0));
+  transform-origin: left;
+}
+
+/* Suites: tower name with its part of the bar underneath */
+.tabs {
+  flex: 0 1 440px;
+  gap: 8px;
+  min-width: 0;
+}
+
+.tab {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #6b5f4e;
+  font-size: 14px;
+  white-space: nowrap;
+  transition: color .2s;
+}
+
+.tab:hover {
+  color: var(--ink);
+}
+
+.tab[aria-selected="true"] {
+  color: var(--bronze-dark);
+  font-weight: 600;
+}
+
+/* Guest reviews: one part per slide, the current one fills with time */
+.reviewProgress {
+  gap: 5px;
+  max-width: 440px;
+  margin: 20px auto 0;
+}
+
+.reviewStep {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+}
+
+.reviewStep:hover .bar {
+  background: #cfc4ae;
+}
+
+.isDone {
+  --fill: 1;
+}
+
+.isTiming {
+  animation: fill-up 5200ms linear both;
+}
+
+@keyframes fill-up {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.arrow:focus-visible,
+.tab:focus-visible,
+.reviewStep:focus-visible {
+  outline: 2px solid var(--bronze);
+  outline-offset: 2px;
+}
+
+/* ---------- Details of the front suite ---------- */
+
+/* All suites share one grid cell, so the page never jumps in height */
+.panels {
+  display: grid;
+}
+
+.panel {
+  grid-area: 1 / 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--white);
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity .3s, visibility 0s .3s;
+}
+
+.isOpen {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity .3s, visibility 0s;
+}
+
+.about,
+.booking {
+  min-width: 0;
+  padding: 32px 34px;
+}
+
+.booking {
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--line);
+}
+
+.about h3 {
+  color: #524634;
+  font-family: var(--font-serif), serif;
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -.4px;
+}
+
+.tagline {
+  margin-top: 6px;
+  color: #7d705b;
+  font-family: var(--font-serif), serif;
+  font-size: 18px;
+  font-style: italic;
+}
+
+.description {
+  max-width: 62ch;
+  margin-top: 14px;
+  color: #6f6c63;
+  font-size: 14px;
+  line-height: 1.75;
+}
+
+.highlights {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px 18px;
+  margin: 20px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.highlights li {
+  display: flex;
+  gap: 9px;
+  color: #675a48;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.highlights svg,
+.specs svg,
+.amenities svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: #918064;
+}
+
+.specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+
+.specs span,
+.amenities span {
+  display: flex;
+  gap: 8px;
+  color: #6f6353;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.rates {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.rates > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.rates dt {
+  color: #7d705b;
+  font-size: 14px;
+}
+
+.rates dd {
+  margin: 3px 0 0;
+  color: #5d4a31;
+  font-family: var(--font-serif), serif;
+  font-size: 25px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.amenities {
+  margin: 20px 0 24px;
+}
+
+.amenities p {
+  margin-bottom: 12px;
+  color: #7d705b;
+  font-size: 14px;
+}
+
+.amenities > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px 18px;
+}
+
+.booking .choose {
+  gap: 12px;
+  min-height: 48px;
+  margin-top: auto;
+  font-size: 14px;
+}
+
+/* ---------- Tablets and phones ---------- */
+
+@media (max-width: 1150px) {
+  .stage {
+    --edge: 38px;
+  }
+}
+
+@media (max-width: 800px) {
+  .stage {
+    --card-width: 76cqw;
+    --spread: 74cqw;
+    --distance: 420px;
+    --turn: 30deg;
+    --edge: 32px;
+  }
+
+  .ring {
+    padding-bottom: 36px;
+    perspective: 1000px;
+  }
+
+  .photo {
+    aspect-ratio: 5 / 4;
+  }
+
+  .panel {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+
+  /* only the open suite takes up space, so there is no gap below it */
+  .panel:not(.isOpen) {
+    display: none;
+  }
+
+  .about {
+    padding: 24px 22px 22px;
+  }
+
+  .booking {
+    padding: 22px;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+}
+
+@media (max-width: 520px) {
+  .stage {
+    --edge: 20px;
+  }
+
+  .selected {
+    top: 12px;
+    right: 12px;
+    padding: 5px 11px;
+  }
+
+  .plate {
+    flex-direction: column;
+    padding: 12px 16px 14px;
+  }
+
+  .plate strong {
+    font-size: 22px;
+  }
+
+  .plate span {
+    font-size: 12px;
+    text-align: left;
+  }
+
+  .controls {
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .about h3 {
+    font-size: 26px;
+  }
+
+  .rates {
+    gap: 8px;
+  }
+
+  .rates dt {
+    font-size: 13px;
+  }
+
+  .rates dd {
+    font-size: 21px;
+  }
+
+  .highlights,
+  .amenities > div {
+    gap: 9px 12px;
+  }
+}
+
+@media (max-width: 360px) {
+  .stage {
+    --edge: 15px;
+  }
+
+  .arrow {
+    width: 40px;
+    height: 40px;
+  }
+
+  .controls {
+    gap: 10px;
+  }
+
+  .tab {
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel,
+  .mist {
+    transition: none;
+  }
+}

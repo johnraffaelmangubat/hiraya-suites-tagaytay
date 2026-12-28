@@ -44,7 +44,6 @@ import {
   Plus,
   Quote,
   Refrigerator,
-  Scan,
   ShieldCheck,
   ShoppingBag,
   Snowflake,
@@ -67,6 +66,8 @@ import Calendar, {
 } from "@/components/calendar";
 import Modal from "@/components/modal";
 import InquiryForm from "@/components/inquiry-form";
+import SuiteDepthCarousel from "@/components/suite-depth-carousel";
+import progressStyles from "@/components/suite-depth-carousel.module.css";
 import {
   addDays,
   DEFAULT_UNIT,
@@ -79,6 +80,9 @@ import {
   type Unit,
   type UnitId,
 } from "@/lib/stay";
+
+/* How long each guest review stays on screen (milliseconds) */
+const REVIEW_SLIDE_MS = 5200;
 
 const navLinks = [
   { label: "The Suites", id: "suites" },
@@ -1240,12 +1244,6 @@ export default function StaycationSite({
       tower2: 2,
     });
 
-  const suiteCarouselRef =
-    useRef<HTMLDivElement | null>(null);
-
-  const [suiteSlide, setSuiteSlide] =
-    useState(0);
-
   const [availability, setAvailability] =
     useState<AvailabilityData>({
       today: initialToday,
@@ -1407,10 +1405,10 @@ export default function StaycationSite({
       setReviewIndex((current) =>
         current >= maxReviewIndex ? 0 : current + 1
       );
-    }, 5200);
+    }, REVIEW_SLIDE_MS);
 
     return () => window.clearInterval(timer);
-  }, [reviewsPaused, maxReviewIndex, reviewPages]);
+  }, [reviewsPaused, maxReviewIndex, reviewPages, reviewIndex]);
 
   function goToPrevReview() {
     setReviewIndex((current) =>
@@ -1701,56 +1699,15 @@ export default function StaycationSite({
     }
   }
 
-  function getSuiteStep() {
-    const track = suiteCarouselRef.current;
-    const card = track?.firstElementChild as HTMLElement | null;
+  /* "Choose" button in the suite carousel */
+  function chooseSuite(id: UnitId) {
+    selectUnit(id);
 
-    if (!track || !card) return 0;
-
-    const gap = parseFloat(getComputedStyle(track).columnGap || "24") || 24;
-
-    return card.offsetWidth + gap;
-  }
-
-  function scrollSuites(direction: 1 | -1) {
-    const track = suiteCarouselRef.current;
-    const step = getSuiteStep();
-
-    if (!track || !step) return;
-
-    track.scrollBy({
-      left: direction * step,
-      behavior: "smooth",
-    });
-  }
-
-  function goToSuiteSlide(index: number) {
-    const track = suiteCarouselRef.current;
-    const step = getSuiteStep();
-
-    if (!track || !step) return;
-
-    track.scrollTo({
-      left: index * step,
-      behavior: "smooth",
-    });
-  }
-
-  function handleSuiteCarouselScroll() {
-    const track = suiteCarouselRef.current;
-    const step = getSuiteStep();
-
-    if (!track || !step) return;
-
-    const maxIndex = UNITS.length - 1;
-    const atEnd =
-      track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
-
-    setSuiteSlide(
-      atEnd
-        ? maxIndex
-        : Math.min(maxIndex, Math.round(track.scrollLeft / step))
-    );
+    document
+      .getElementById("availability")
+      ?.scrollIntoView({
+        behavior: "smooth",
+      });
   }
 
   function selectUnit(next: UnitId) {
@@ -2468,336 +2425,14 @@ export default function StaycationSite({
             </span>
           </div>
 
-          <div className="suite-carousel">
-          <div
-            className="suite-cards suite-cards--carousel"
-            ref={suiteCarouselRef}
-            onScroll={handleSuiteCarouselScroll}
-          >
-            {UNITS.map((suite) => {
-              const isSelected =
-                suite.id ===
-                selectedUnit;
-
-              const blockedForSuite =
-                new Set(
-                  availability.units.find(
-                    (u) =>
-                      u.id ===
-                      suite.id
-                  )?.blockedDates ??
-                    []
-                );
-
-              const nextAvailable =
-                loading ||
-                availabilityError
-                  ? ""
-                  : (() => {
-                      let cursor =
-                        availability.today;
-
-                      while (
-                        cursor <=
-                        availability.maxDate
-                      ) {
-                        const checkoutDate =
-                          addDays(
-                            cursor,
-                            suite.minNights
-                          );
-
-                        if (
-                          checkoutDate >
-                          availability.maxDate
-                        ) {
-                          break;
-                        }
-
-                        const requiredNights =
-                          getNights(
-                            cursor,
-                            checkoutDate
-                          );
-
-                        const stayIsAvailable =
-                          requiredNights.length >=
-                            suite.minNights &&
-                          requiredNights.length <=
-                            suite.maxNights &&
-                          requiredNights.every(
-                            (night) =>
-                              !blockedForSuite.has(
-                                night
-                              )
-                          );
-
-                        if (
-                          stayIsAvailable
-                        ) {
-                          return cursor;
-                        }
-
-                        cursor =
-                          addDays(
-                            cursor,
-                            1
-                          );
-                      }
-
-                      return "";
-                    })();
-
-              return (
-                <article
-                  key={suite.id}
-                  className={`suite-card ${
-                    isSelected
-                      ? "is-selected"
-                      : ""
-                  }`}
-                >
-                  <div className="suite-card-image">
-                    <Image
-                      src={
-                        suite.heroImage
-                      }
-                      alt={`${suite.name} interior`}
-                      fill
-                      sizes="(max-width: 700px) 100vw, 480px"
-                    />
-
-                    <span className="suite-card-tag">
-                      {suite.eyebrow}
-                    </span>
-
-                    {isSelected && (
-                      <span className="suite-card-selected">
-                        Selected
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="suite-card-body">
-                    <h3>
-                      {suite.name}
-                    </h3>
-
-                    <p className="suite-card-tagline">
-                      {suite.tagline}
-                    </p>
-
-                    <p className="suite-card-description">
-                      {suite.description}
-                    </p>
-
-                    <ul className="suite-card-highlights">
-                      {suite.highlights.map(
-                        (
-                          highlight
-                        ) => (
-                          <li
-                            key={
-                              highlight
-                            }
-                          >
-                            <Check
-                              size={14}
-                            />{" "}
-                            {highlight}
-                          </li>
-                        )
-                      )}
-                    </ul>
-
-                    <div className="suite-card-specs">
-                      <span>
-                        <BedDouble
-                          size={14}
-                        />{" "}
-                        {suite.beds}
-                      </span>
-
-                      <span>
-                        <Scan
-                          size={14}
-                        />{" "}
-                        {suite.size}
-                      </span>
-
-                      <span>
-                        <UsersRound
-                          size={14}
-                        />{" "}
-                        Up to{" "}
-                        {
-                          suite.maxGuests
-                        }
-                      </span>
-                    </div>
-
-                    <div className="suite-card-rates">
-                      <div>
-                        <strong>
-                          {formatMoney(
-                            suite.weekdayRate
-                          )}
-                        </strong>
-
-                        <span>
-                          Weeknight
-                        </span>
-                      </div>
-
-                      <div>
-                        <strong>
-                          {formatMoney(
-                            suite.weekendRate
-                          )}
-                        </strong>
-
-                        <span>
-                          Weekend
-                        </span>
-                      </div>
-
-                      <div>
-                        <strong>
-                          {loading
-                            ? "Loading…"
-                            : availabilityError
-                            ? "Unavailable"
-                            : nextAvailable
-                            ? formatDate(
-                                nextAvailable
-                              )
-                            : "Soon!"}
-                        </strong>
-
-                        <span>
-                          Next available
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="suite-card-amenities">
-                      <p className="suite-card-amenities-label">
-                        What you’ll love:
-                      </p>
-
-                      <div className="suite-card-amenities-grid">
-                        {unitAmenityMap[
-                          suite.id
-                        ].map(
-                          ({
-                            icon: Icon,
-                            label,
-                          }) => (
-                            <span
-                              key={
-                                label
-                              }
-                            >
-                              <Icon
-                                size={14}
-                              />{" "}
-                              {label}
-                            </span>
-                          )
-                        )}
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      className={`button ${
-                        isSelected
-                          ? "button-primary"
-                          : "button-outline"
-                      } full-width`}
-                      onClick={() => {
-                        selectUnit(
-                          suite.id
-                        );
-
-                        document
-                          .getElementById(
-                            "availability"
-                          )
-                          ?.scrollIntoView({
-                            behavior:
-                              "smooth",
-                          });
-                      }}
-                    >
-                      {isSelected ? (
-                        <>
-                          Selected —
-                          check dates{" "}
-                          <ArrowRight
-                            size={16}
-                          />
-                        </>
-                      ) : (
-                        <>
-                          Choose{" "}
-                          {
-                            suite.shortName
-                          }{" "}
-                          <ArrowUpRight
-                            size={16}
-                          />
-                        </>
-                      )}
-                    </button>
-                  </div>
-                </article>
-              );
-            })}
-          </div>
-
-          <div className="suite-carousel-controls">
-            <button
-              type="button"
-              className="suite-carousel-btn"
-              onClick={() => scrollSuites(-1)}
-              disabled={suiteSlide <= 0}
-              aria-label="Previous suite"
-            >
-              <ChevronLeft size={18} />
-            </button>
-
-            <div
-              className="suite-carousel-dots"
-              role="tablist"
-              aria-label="Suite slides"
-            >
-              {UNITS.map((suite, index) => (
-                <button
-                  key={suite.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={index === suiteSlide}
-                  aria-label={`Show ${suite.shortName}`}
-                  className={`suite-carousel-dot ${
-                    index === suiteSlide ? "is-active" : ""
-                  }`}
-                  onClick={() => goToSuiteSlide(index)}
-                />
-              ))}
-            </div>
-
-            <button
-              type="button"
-              className="suite-carousel-btn"
-              onClick={() => scrollSuites(1)}
-              disabled={suiteSlide >= UNITS.length - 1}
-              aria-label="Next suite"
-            >
-              <ChevronRight size={18} />
-            </button>
-          </div>
-          </div>
+          <SuiteDepthCarousel
+            selectedUnit={selectedUnit}
+            onChoose={chooseSuite}
+            amenities={unitAmenityMap}
+            availability={availability}
+            loading={loading}
+            availabilityError={availabilityError}
+          />
         </section>
 
         <section
@@ -4025,7 +3660,7 @@ export default function StaycationSite({
         </div>
 
         <div
-          className="reviews-dots"
+          className={`${progressStyles.progress} ${progressStyles.reviewProgress}`}
           role="tablist"
           aria-label="Choose a guest review pair"
         >
@@ -4051,11 +3686,23 @@ export default function StaycationSite({
                     ? `Show reviews from ${startName} and ${endName}`
                     : `Show review from ${startName}`
                 }
-                className={`reviews-dot ${
-                  page === reviewIndex ? "is-active" : ""
-                }`}
+                className={progressStyles.reviewStep}
                 onClick={() => setReviewIndex(page)}
-              />
+              >
+                <span className={progressStyles.bar}>
+                  <span
+                    className={`${progressStyles.fill} ${
+                      page < reviewIndex ||
+                      (page === reviewIndex && reviewsPaused)
+                        ? progressStyles.isDone
+                        : page === reviewIndex
+                        ? progressStyles.isTiming
+                        : ""
+                    }`}
+                    style={{ animationDuration: `${REVIEW_SLIDE_MS}ms` }}
+                  />
+                </span>
+              </button>
             );
           })}
         </div>
